@@ -1,0 +1,7 @@
+moveit_setup_assistant_config:
+  urdf:
+    package: fanuc_cr7ia_l_description
+    relative_path: urdf/fanuc_cr7ia_l.urdf.xacro
+    xacro_args: ""
+  srdf:
+    relative_path: config/fanuc_cr7ia_l.srdf

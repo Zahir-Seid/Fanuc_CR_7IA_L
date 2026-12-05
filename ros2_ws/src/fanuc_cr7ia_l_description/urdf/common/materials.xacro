@@ -1,0 +1,15 @@
+<?xml version="1.0"?>
+<robot xmlns:xacro="http://www.ros.org/wiki/xacro">
+
+  <!-- FANUC CR series is green; accents are dark grey / aluminium. -->
+  <material name="fanuc_green">
+    <color rgba="0.35 0.65 0.25 1.0"/>
+  </material>
+  <material name="fanuc_dark">
+    <color rgba="0.15 0.15 0.15 1.0"/>
+  </material>
+  <material name="aluminum">
+    <color rgba="0.70 0.70 0.72 1.0"/>
+  </material>
+
+</robot>

@@ -1,0 +1,42 @@
+# Normalise text files
+* text=auto eol=lf
+
+# Treat CAD and binary assets as binary so git does not try to diff them.
+# NOTE: Git LFS is optional. It is NOT initialised in this repository yet, so
+# `filter=lfs` is intentionally not enabled. To move the large binaries into
+# LFS later:
+#
+#   sudo apt install git-lfs
+#   git lfs install
+#   git lfs track "*.step" "*.stp" "*.stl" "*.sldprt" "*.sldasm" "*.dae"
+#   git add .gitattributes
+#   git add --renormalize .
+#
+# Then replace the `binary` lines below with `filter=lfs diff=lfs merge=lfs -text`.
+
+*.step   binary
+*.stp    binary
+*.iges   binary
+*.igs    binary
+*.stl    binary
+*.dae    binary
+*.sldprt binary
+*.sldasm binary
+*.slddrw binary
+*.3mf    binary
+*.obj    binary
+
+# Images / documents
+*.png    binary
+*.jpg    binary
+*.jpeg   binary
+*.gif    binary
+*.pdf    binary
+*.docx   binary
+*.pptx   binary
+*.xlsx   binary
+
+# MATLAB binary artifacts
+*.mat    binary
+*.fig    binary
+*.slx    binary

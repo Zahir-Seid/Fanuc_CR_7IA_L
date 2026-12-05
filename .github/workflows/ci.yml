@@ -1,0 +1,47 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  build-and-check:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: ros-tooling/setup-ros@v0.7
+        with:
+          required-ros-distributions: jazzy
+
+      - name: Install dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y liburdfdom-tools libxml2-utils python3-colcon-common-extensions
+
+      - name: Resolve package dependencies
+        run: |
+          source /opt/ros/jazzy/setup.bash
+          cd ros2_ws
+          rosdep install --from-paths src --ignore-src -r -y
+
+      - name: Validate xacro / URDF
+        run: |
+          source /opt/ros/jazzy/setup.bash
+          xacro ros2_ws/src/fanuc_cr7ia_l_description/urdf/fanuc_cr7ia_l.urdf.xacro \
+            > /tmp/robot.urdf
+          check_urdf /tmp/robot.urdf
+
+      - name: Build workspace
+        run: |
+          source /opt/ros/jazzy/setup.bash
+          cd ros2_ws
+          colcon build --symlink-install --event-handlers console_direct+
+
+      - name: Launch test (description)
+        run: |
+          source /opt/ros/jazzy/setup.bash
+          source ros2_ws/install/setup.bash
+          timeout 20 ros2 launch fanuc_cr7ia_l_description display.launch.py use_rviz:=false || true

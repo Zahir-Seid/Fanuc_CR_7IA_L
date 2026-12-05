@@ -1,0 +1,37 @@
+<?xml version="1.0"?>
+<robot xmlns:xacro="http://www.ros.org/wiki/xacro">
+
+  <!--
+    Link offsets (metres). These are APPROXIMATE values for the CR-7iA/L and
+    MUST be replaced with measurements taken from the CAD model.
+    Keep in sync with matlab/forward-kinematics/fk.m.
+  -->
+  <xacro:property name="base_z" value="0.15"/>  <!-- base_link -> joint_1 -->
+  <xacro:property name="shoulder_z" value="0.20"/>  <!-- joint_1 -> joint_2 -->
+  <xacro:property name="upper_arm" value="0.34"/>   <!-- joint_2 -> joint_3 -->
+  <xacro:property name="forearm" value="0.40"/>     <!-- joint_3 -> joint_4 -->
+  <xacro:property name="wrist_1" value="0.05"/>     <!-- joint_4 -> joint_5 -->
+  <xacro:property name="wrist_2" value="0.05"/>     <!-- joint_5 -> joint_6 -->
+  <xacro:property name="flange" value="0.02"/>      <!-- joint_6 -> tool0 -->
+
+  <!-- Joint limits (radians, N, rad/s). -->
+  <xacro:property name="j1_limit" value="2.97"/>
+  <xacro:property name="j2_limit" value="2.09"/>
+  <xacro:property name="j3_limit" value="2.09"/>
+  <xacro:property name="j4_limit" value="3.14"/>
+  <xacro:property name="j5_limit" value="2.09"/>
+  <xacro:property name="j6_limit" value="3.14"/>
+  <xacro:property name="effort" value="50.0"/>
+  <xacro:property name="velocity" value="2.0"/>
+
+  <!-- Masses (kg). Approximate. -->
+  <xacro:property name="mass_base" value="25.0"/>
+  <xacro:property name="mass_link1" value="15.0"/>
+  <xacro:property name="mass_link2" value="12.0"/>
+  <xacro:property name="mass_link3" value="9.0"/>
+  <xacro:property name="mass_link4" value="3.0"/>
+  <xacro:property name="mass_link5" value="2.0"/>
+  <xacro:property name="mass_link6" value="1.0"/>
+  <xacro:property name="mass_tool0" value="0.1"/>
+
+</robot>

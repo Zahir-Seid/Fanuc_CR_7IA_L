@@ -1,0 +1,26 @@
+{
+  "name": "Fanuc CR-7iA/L (ROS 2 Jazzy)",
+  "build": {
+    "dockerfile": "../docker/Dockerfile",
+    "context": ".."
+  },
+  "runArgs": [
+    "--network=host",
+    "--cap-add=SYS_PTRACE",
+    "--security-opt=seccomp=unconfined"
+  ],
+  "workspaceFolder": "/workspaces/Fanuc_CR_7IA_L",
+  "workspaceMount": "source=${localWorkspaceFolder},target=/workspaces/Fanuc_CR_7IA_L,type=bind",
+  "customizations": {
+    "vscode": {
+      "extensions": [
+        "ms-iot.vscode-ros",
+        "ms-python.python",
+        "redhat.vscode-xml",
+        "ms-vscode.cpptools"
+      ]
+    }
+  },
+  "postCreateCommand": "bash -lc 'source /opt/ros/jazzy/setup.bash && cd ros2_ws && colcon build --symlink-install'",
+  "remoteUser": "root"
+}
