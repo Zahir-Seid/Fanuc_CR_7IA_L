@@ -1,0 +1,251 @@
+<?xml version='1.0' encoding='utf-8'?>
+<!--
+  FANUC CR-7iA/L (CR-7iAL) ROS description.
+
+  Kinematics and inertial parameters: MATLAB package in ../Matlab
+  (CR7Robot.m, CR7Dynamics.m), from the SolidWorks CAD mass properties.
+  Total mass 55.409 kg = 55.000 kg robot + 0.409 kg vacuum plate.
+
+  Limits and speeds are the FANUC datasheet values (B-83774EN/02).
+  J3 uses -244/+139 deg, the split given by the datasheet drawing
+  (the datasheet table rounds the total to 384 deg, the catalogue to 383).
+  velocity = 8.72665 rad/s = 500 deg/s on every axis.
+
+  effort is NOT published by FANUC. The values below are assumptions
+  chosen above the peak torques of the report's trajectory (117 N m on J2
+  with the rated 7 kg payload) and must be replaced by controller data
+  before use in a torque-limited simulation.
+
+  Visual and collision geometry are primitives; they approximate the
+  envelopes, not the real castings.
+-->
+<robot name="fanuc_cr7ial">
+  <material name="fanuc_green">
+    <color rgba="0.18 0.55 0.34 1" />
+  </material>
+  <link name="base_link">
+    <inertial>
+      <origin xyz="-0.00317872533997319 0 -0.00636998020813381" rpy="0 0 0" />
+      <mass value="12.5304" />
+      <inertia ixx="0.138545671252" ixy="0" ixz="-0.00161754671932" iyy="0.142644400126" iyz="0" izz="0.0872254685246" />
+    </inertial>
+    <visual>
+      <origin xyz="0 0 -0.0635" rpy="0 0 0" />
+      <geometry>
+        <cylinder radius="0.0900" length="0.1270" />
+      </geometry>
+      <material name="fanuc_green" />
+    </visual>
+    <collision>
+      <origin xyz="0 0 -0.0635" rpy="0 0 0" />
+      <geometry>
+        <cylinder radius="0.0900" length="0.1270" />
+      </geometry>
+    </collision>
+  </link>
+  <link name="link_1">
+    <inertial>
+      <origin xyz="0.01277 0 0.24259" rpy="0 0 0" />
+      <mass value="9.22723" />
+      <inertia ixx="0.06941163449" ixy="0" ixz="-0.01087293583" iyy="0.06065866047" iyz="0" izz="0.05217754132" />
+    </inertial>
+    <visual>
+      <origin xyz="0.025 0 0.165" rpy="0 0.150371428007135 0" />
+      <geometry>
+        <cylinder radius="0.0750" length="0.3338" />
+      </geometry>
+      <material name="fanuc_green" />
+    </visual>
+    <collision>
+      <origin xyz="0.025 0 0.165" rpy="0 0.150371428007135 0" />
+      <geometry>
+        <cylinder radius="0.0750" length="0.3338" />
+      </geometry>
+    </collision>
+  </link>
+  <link name="link_2">
+    <inertial>
+      <origin xyz="0 0 0.16585" rpy="0 0 0" />
+      <mass value="20.7372" />
+      <inertia ixx="0.43203454693" ixy="0" ixz="0" iyy="0.44045875477" iyz="0" izz="0.0586330946" />
+    </inertial>
+    <visual>
+      <origin xyz="0 0 0.22" rpy="0 0 0" />
+      <geometry>
+        <cylinder radius="0.0500" length="0.4400" />
+      </geometry>
+      <material name="fanuc_green" />
+    </visual>
+    <collision>
+      <origin xyz="0 0 0.22" rpy="0 0 0" />
+      <geometry>
+        <cylinder radius="0.0500" length="0.4400" />
+      </geometry>
+    </collision>
+  </link>
+  <link name="link_3">
+    <inertial>
+      <origin xyz="0.02157 0 0.0187499999999999" rpy="0 0 0" />
+      <mass value="3.07048" />
+      <inertia ixx="0.00556473129" ixy="0" ixz="-0.00148306732" iyy="0.00825017061" iyz="0" izz="0.00566623831" />
+    </inertial>
+    <visual>
+      <origin xyz="0 0 0" rpy="0 1.5707963267949 1.5707963267949" />
+      <geometry>
+        <cylinder radius="0.0600" length="0.1000" />
+      </geometry>
+      <material name="fanuc_green" />
+    </visual>
+    <collision>
+      <origin xyz="0 0 0" rpy="0 1.5707963267949 1.5707963267949" />
+      <geometry>
+        <cylinder radius="0.0600" length="0.1000" />
+      </geometry>
+    </collision>
+  </link>
+  <link name="link_4">
+    <inertial>
+      <origin xyz="0.24495 0 0" rpy="0 0 0" />
+      <mass value="8.15667" />
+      <inertia ixx="0.01323778786" ixy="0" ixz="0" iyy="0.08029202401" iyz="0" izz="0.08138438434" />
+    </inertial>
+    <visual>
+      <origin xyz="0.21 0 0" rpy="0 1.5707963267949 0" />
+      <geometry>
+        <cylinder radius="0.0450" length="0.4200" />
+      </geometry>
+      <material name="fanuc_green" />
+    </visual>
+    <collision>
+      <origin xyz="0.21 0 0" rpy="0 1.5707963267949 0" />
+      <geometry>
+        <cylinder radius="0.0450" length="0.4200" />
+      </geometry>
+    </collision>
+  </link>
+  <link name="link_5">
+    <inertial>
+      <origin xyz="0.00160000000000005 0 0" rpy="0 0 0" />
+      <mass value="0.995" />
+      <inertia ixx="0.0008054" ixy="-5.2e-11" ixz="-3.2e-11" iyy="0.000843" iyz="7.02e-10" izz="0.0008312" />
+    </inertial>
+    <visual>
+      <origin xyz="0 0 0" rpy="0 1.5707963267949 1.5707963267949" />
+      <geometry>
+        <cylinder radius="0.0400" length="0.0900" />
+      </geometry>
+      <material name="fanuc_green" />
+    </visual>
+    <collision>
+      <origin xyz="0 0 0" rpy="0 1.5707963267949 1.5707963267949" />
+      <geometry>
+        <cylinder radius="0.0400" length="0.0900" />
+      </geometry>
+    </collision>
+  </link>
+  <link name="link_6">
+    <inertial>
+      <origin xyz="0.055999693 0 0" rpy="0 0 0" />
+      <mass value="0.28284" />
+      <inertia ixx="0.00013440512" ixy="0" ixz="0" iyy="9.807955e-05" iyz="0" izz="9.807955e-05" />
+    </inertial>
+    <visual>
+      <origin xyz="0.04 0 0" rpy="0 1.5707963267949 0" />
+      <geometry>
+        <cylinder radius="0.0350" length="0.0800" />
+      </geometry>
+      <material name="fanuc_green" />
+    </visual>
+    <collision>
+      <origin xyz="0.04 0 0" rpy="0 1.5707963267949 0" />
+      <geometry>
+        <cylinder radius="0.0350" length="0.0800" />
+      </geometry>
+    </collision>
+  </link>
+  <joint name="joint_1" type="revolute">
+    <parent link="base_link" />
+    <child link="link_1" />
+    <origin xyz="0 0 0" rpy="0 0 0" />
+    <axis xyz="0 0 1" />
+    <limit lower="-2.967060" upper="2.967060" effort="150" velocity="8.72665" />
+    <dynamics damping="0" friction="0" />
+  </joint>
+  <joint name="joint_2" type="revolute">
+    <parent link="link_1" />
+    <child link="link_2" />
+    <origin xyz="0.05 0 0.33" rpy="0 0 0" />
+    <axis xyz="0 1 0" />
+    <limit lower="-1.151917" upper="1.745329" effort="300" velocity="8.72665" />
+    <dynamics damping="0" friction="0" />
+  </joint>
+  <joint name="joint_3" type="revolute">
+    <parent link="link_2" />
+    <child link="link_3" />
+    <origin xyz="0 0 0.44" rpy="0 0 0" />
+    <axis xyz="0 1 0" />
+    <limit lower="-4.258603" upper="2.426008" effort="150" velocity="8.72665" />
+    <dynamics damping="0" friction="0" />
+  </joint>
+  <joint name="joint_4" type="revolute">
+    <parent link="link_3" />
+    <child link="link_4" />
+    <origin xyz="0 0 0.035" rpy="0 0 0" />
+    <axis xyz="1 0 0" />
+    <limit lower="-3.316126" upper="3.316126" effort="50" velocity="8.72665" />
+    <dynamics damping="0" friction="0" />
+  </joint>
+  <joint name="joint_5" type="revolute">
+    <parent link="link_4" />
+    <child link="link_5" />
+    <origin xyz="0.42 0 0" rpy="0 0 0" />
+    <axis xyz="0 1 0" />
+    <limit lower="-2.094395" upper="2.094395" effort="50" velocity="8.72665" />
+    <dynamics damping="0" friction="0" />
+  </joint>
+  <joint name="joint_6" type="revolute">
+    <parent link="link_5" />
+    <child link="link_6" />
+    <origin xyz="0 0 0" rpy="0 0 0" />
+    <axis xyz="1 0 0" />
+    <limit lower="-6.283185" upper="6.283185" effort="30" velocity="8.72665" />
+    <dynamics damping="0" friction="0" />
+  </joint>
+  <link name="tool0" />
+  <joint name="joint_tool0" type="fixed">
+    <parent link="link_6" />
+    <child link="tool0" />
+    <origin xyz="0.08 0 0" rpy="3.14159265358979 -1.5707963267949 0" />
+  </joint>
+  <link name="vacuum_plate">
+    <inertial>
+      <origin xyz="0.095464738 0 0.00091931124" rpy="0 0 0" />
+      <mass value="0.40923" />
+      <inertia ixx="0.0006380314" ixy="0" ixz="0" iyy="0.00028140845" iyz="-2.013692e-07" izz="0.00038613938" />
+    </inertial>
+    <visual>
+      <origin xyz="0.0965 0 0.0109999999999999" rpy="0 0 0" />
+      <geometry>
+        <box size="0.033 0.110 0.112" />
+      </geometry>
+      <material name="fanuc_green" />
+    </visual>
+    <collision>
+      <origin xyz="0.0965 0 0.0109999999999999" rpy="0 0 0" />
+      <geometry>
+        <box size="0.033 0.110 0.112" />
+      </geometry>
+    </collision>
+  </link>
+  <joint name="joint_vacuum_plate" type="fixed">
+    <parent link="link_6" />
+    <child link="vacuum_plate" />
+    <origin xyz="0 0 0" rpy="0 0 0" />
+  </joint>
+  <link name="tcp" />
+  <joint name="joint_tcp" type="fixed">
+    <parent link="tool0" />
+    <child link="tcp" />
+    <origin xyz="0 0 0.033" rpy="0 0 0" />
+  </joint>
+</robot>
