@@ -16,15 +16,21 @@
 
 *.step   binary
 *.stp    binary
+*.STEP   binary
 *.iges   binary
 *.igs    binary
 *.stl    binary
+*.STL    binary
 *.dae    binary
 *.sldprt binary
+*.SLDPRT binary
 *.sldasm binary
+*.SLDASM binary
 *.slddrw binary
+*.SLDDRW binary
 *.3mf    binary
 *.obj    binary
+*.mp4    binary
 
 # Images / documents
 *.png    binary

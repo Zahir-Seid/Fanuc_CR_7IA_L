@@ -36,6 +36,21 @@ codegen/
 *.slxc
 
 # ---------------------------------------------------------------------------
+# LaTeX build output
+# ---------------------------------------------------------------------------
+*.aux
+*.fls
+*.fdb_latexmk
+*.synctex.gz
+*.bbl
+*.blg
+*.out
+*.toc
+*.lof
+*.lot
+*.run.xml
+
+# ---------------------------------------------------------------------------
 # IDE / editors
 # ---------------------------------------------------------------------------
 .vscode/*
@@ -61,3 +76,10 @@ Thumbs.db
 *.mcap
 .gazebo/
 patch_generation/
+
+# ---------------------------------------------------------------------------
+# Private / copyrighted reference documents (never committed)
+# ---------------------------------------------------------------------------
+# FANUC datasheets, manuals and brochures are copyrighted. Keep local copies
+# here; docs/external-docs/fanuc.md records what they are and where to get them.
+docs/references/private/
