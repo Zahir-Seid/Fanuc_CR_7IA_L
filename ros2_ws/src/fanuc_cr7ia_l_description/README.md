@@ -24,8 +24,10 @@ The description is generated from the real SolidWorks assembly (v3):
   `joint_tool0` and `joint_tcp`;
 - total mass **55.4092 kg** = 55.000 kg robot + 0.4092 kg vacuum plate;
 - datasheet joint limits and velocity `8.72665 rad/s` (500 °/s);
-- `base_link` is at the mounting surface; the CAD frame `{0}` is 127 mm above
-  it (hence the `0 0 -0.127` visual/collision offsets on `base_link`).
+- `base_link` is 127 mm above the mounting surface (it is the project frame
+  `{0}`); the floor is `z = -0.127` m in `base_link`, which is why the base
+  mesh carries a `0 0 -0.127` visual/collision offset and Gazebo spawns the
+  robot at `z = 0.127`.
 
 The DH dynamics model used by MATLAB is **not** this file; it lives at the
 repository root as `urdf/cr7ial.urdf`. The two agree on forward kinematics to

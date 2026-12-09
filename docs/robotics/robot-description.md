@@ -45,7 +45,7 @@ but the joint axes and `M(q)` are unaffected.
 | Payload | 7 kg |
 | Reach | 911 mm |
 | Repeatability | ±0.01 mm (ISO 9283) |
-| Base frame | `base_link` at the mounting surface; frame `{0}` is 0.127 m above it |
+| Base frame | `base_link` is 0.127 m above the mounting surface; the floor is `z = -0.127` m in `base_link` |
 | Zero pose | upper arm vertical, forearm forward; flange `[550, 0, 805] mm` |
 | Joint limits | J1 ±170°, J2 −66..+100°, J3 −244..+139°, J4 ±190°, J5 ±120°, J6 ±360° |
 | Joint speed | 500 °/s = 8.72665 rad/s |

@@ -4,9 +4,11 @@
 
 - Right-handed frames, SI units in ROS (metres, radians). MATLAB uses mm/rad.
 - `REP-103`: `x` forward, `y` left, `z` up.
-- Robot base frame is `base_link`, placed at the **mounting surface**.
-- The DH/project frame `{0}` is **0.127 m above `base_link`** on the J1 axis.
-  This is why `base_link` carries a `0 0 -0.127` visual/collision offset.
+- Robot base frame is `base_link`, which is **0.127 m above the mounting
+  surface** on the J1 axis (it is the project frame `{0}`).
+- The mounting surface / floor is therefore at **`z = -0.127` m in
+  `base_link`**. This is why the base mesh carries a `0 0 -0.127` visual and
+  collision offset, and why the robot is spawned at `z = 0.127` in Gazebo.
 - World/simulation frame is `world`.
 
 ## Frame tree
