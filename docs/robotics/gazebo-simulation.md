@@ -6,33 +6,44 @@ Simulation uses **Gazebo Harmonic** (`gz-sim`) with `ros_gz_sim`,
 ## Launch
 
 ```bash
+cd ros2_ws && source install/setup.bash
 ros2 launch fanuc_cr7ia_l_gazebo gazebo.launch.py
+
+# Headless (server only; useful on a machine without a display)
+ros2 launch fanuc_cr7ia_l_gazebo gazebo.launch.py headless:=true
+
+# Full stack: Gazebo + controllers + MoveIt + RViz
+ros2 launch fanuc_cr7ia_l_bringup sim.launch.py
 ```
 
-This will:
+## What the launch does
 
-1. Start `gz sim` with `world/empty.sdf`.
-2. Spawn `fanuc_cr7ia_l` from the xacro (with `use_sim:=true`).
-3. Start `robot_state_publisher`.
-4. Load `joint_state_broadcaster` and `joint_trajectory_controller`.
-5. Bridge `/clock` and controller topics.
+1. Starts `gz sim` with `world/empty.sdf` (GUI, or `-s` when `headless:=true`).
+2. Sets `GZ_SIM_RESOURCE_PATH` so `package://` mesh URIs resolve from the
+   install share directory, and `GZ_SIM_SYSTEM_PLUGIN_PATH` so the
+   `gz_ros2_control` system plugin is found.
+3. Starts `robot_state_publisher` with `use_sim:=true`.
+4. Spawns `fanuc_cr7ia_l` at **`z = 0.127`** — `base_link` is 127 mm above the
+   mounting surface, so this puts the base on the ground plane.
+5. Bridges `/clock`.
+6. Loads `joint_state_broadcaster` and `joint_trajectory_controller`.
 
 ## Components
 
 | Path | Purpose |
 | --- | --- |
 | `launch/gazebo.launch.py` | Launch Gazebo + spawn robot + controllers |
-| `world/empty.sdf` | Minimal world |
-| `config/ros_gz_bridge.yaml` | Topic bridge configuration |
+| `world/empty.sdf` | Minimal world with ground plane and light |
+| `config/ros_gz_bridge.yaml` | Reference topic bridge configuration |
 | `description/urdf/fanuc_cr7ia_l.gazebo.xacro` | `ros2_control` + gz plugin |
 
 ## ros2_control
 
-The robot is actuated through `gz_ros2_control`. Controllers are configured in
+Actuated through `gz_ros2_control`. Controllers are configured in
 `fanuc_cr7ia_l_description/config/ros2_controllers.yaml`:
 
 - `joint_state_broadcaster`
-- `joint_trajectory_controller` (arm)
+- `joint_trajectory_controller` (position interface, `FollowJointTrajectory`)
 
 ## Sending a command
 
@@ -40,13 +51,19 @@ The robot is actuated through `gz_ros2_control`. Controllers are configured in
 ros2 topic pub --once /joint_trajectory_controller/joint_trajectory \
   trajectory_msgs/msg/JointTrajectory \
   '{joint_names: [joint_1, joint_2, joint_3, joint_4, joint_5, joint_6],
-    points: [{positions: [0.0, -0.5, 0.8, 0.0, 0.6, 0.0], time_from_start: {sec: 2}}]}'
+    points: [{positions: [0.0, 0.4, 0.2, 0.0, 1.0, 0.0],
+              time_from_start: {sec: 3}}]}'
 ```
 
 ## Troubleshooting
 
-- **Robot not spawning:** check the spawn service and that `use_sim:=true`.
-- **No TF:** ensure `robot_state_publisher` is running and `/joint_states` is
-  published by the broadcaster.
-- **Ichthys/plugin errors:** confirm `ros-jazzy-gz-ros2-control` matches the
-  Gazebo Harmonic version in the image.
+- **Robot not spawning:** wait for `robot_state_publisher`; the spawn is
+  delayed 3 s deliberately. Confirm `/robot_description` exists.
+- **Base sinks into the floor:** ensure the spawn argument is `-z 0.127`
+  (the floor is `z = -0.127` in `base_link`).
+- **No TF / controllers:** confirm `/joint_states` is published by the
+  broadcaster and `/controller_manager` exists.
+- **Plugin errors:** confirm `ros-jazzy-gz-ros2-control` matches Gazebo
+  Harmonic; check `GZ_SIM_SYSTEM_PLUGIN_PATH` includes `/opt/ros/jazzy/lib`.
+- **`No 3D sensor plugin(s)` warning** comes from `move_group`, not Gazebo, and
+  is harmless.
