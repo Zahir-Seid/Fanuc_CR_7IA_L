@@ -15,6 +15,7 @@
   <exec_depend>sensor_msgs</exec_depend>
   <exec_depend>shape_msgs</exec_depend>
   <exec_depend>moveit_msgs</exec_depend>
+  <exec_depend>control_msgs</exec_depend>
   <exec_depend>moveit_ros_move_group</exec_depend>
   <exec_depend>fanuc_cr7ia_l_bringup</exec_depend>
   <exec_depend>launch</exec_depend>

@@ -25,6 +25,7 @@ import rclpy
 from rclpy.action import ActionClient
 from rclpy.node import Node
 
+from control_msgs.action import FollowJointTrajectory
 from geometry_msgs.msg import Pose, Quaternion
 from moveit_msgs.action import MoveGroup
 from moveit_msgs.msg import (
@@ -106,6 +107,9 @@ class PickPlace(Node):
         self.scene_client = self.create_client(
             ApplyPlanningScene, '/apply_planning_scene')
         self.move_client = ActionClient(self, MoveGroup, '/move_action')
+        self.controller_client = ActionClient(
+            self, FollowJointTrajectory,
+            '/joint_trajectory_controller/follow_joint_trajectory')
 
     # ------------------------------------------------------------------ state
     def _on_joint_state(self, msg):
@@ -124,6 +128,9 @@ class PickPlace(Node):
                 raise RuntimeError(f'{name} is not available')
         if not self.move_client.wait_for_server(timeout_sec=timeout):
             raise RuntimeError('/move_action is not available')
+        if not self.controller_client.wait_for_server(timeout_sec=timeout):
+            raise RuntimeError(
+                'joint_trajectory_controller action is not available')
 
         while self.current is None:
             if time.monotonic() > deadline:
