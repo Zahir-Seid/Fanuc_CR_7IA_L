@@ -1,0 +1,253 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  FANUC CR-7iA/L with vacuum plate, generated from the SolidWorks CAD assembly
+  (CR7iAL_Assembly_urdf_mesh) and corrected for use as a ROS description.
+
+  This is a corrected copy. The original export is kept for provenance; the
+  only change to it is that Link 1.STL was renamed to Link1.STL, with its two
+  mesh references, so that no mesh path contains a space.
+  Corrections applied to the export:
+    * joints re-zeroed to the model zero of the MATLAB package (upper arm
+      vertical, forearm forward), so q = 0 here is the same pose as q = 0 in
+      the repository-root urdf/cr7ial.urdf, and not the pose the CAD assembly was modelled in;
+    * J6 joint origin moved onto the J5/J6 axis intersection (the export had
+      a 10 mm offset); the Link6 mesh and inertial were shifted to compensate;
+    * base frame moved 127 mm down so it matches the package base frame;
+    * base_link inertial taken from the package model (the export wrote the
+      base COM in the CAD Y-up frame and a tensor that does not match the mesh);
+    * six revolute joints with limits and velocity from the FANUC datasheet;
+    * ROS-safe link and joint names, plus tool0 and tcp frames.
+
+  Mass: 55.4092 kg total = 55.000 kg robot + 0.4092 kg vacuum plate.
+  Effort values are NOT published by FANUC; they are the package assumptions.
+  Mesh files are the original STL exports; Link 1.STL is stored as Link1.STL
+  so that no mesh URI contains a space.
+  Link frames are the CAD part frames, so they differ from the DH frames by
+  constant transforms (a +90 deg rotation about x and an origin shift). The
+  joint axes, the mass distribution and M(q) are unaffected. tool0 and tcp
+  are placed at the same physical frames as in the repository-root urdf/cr7ial.urdf.
+-->
+<robot name="fanuc_cr7ia_l">
+  <material name="fanuc_green">
+    <color rgba="0.35 0.65 0.25 1.0" />
+  </material>
+  <link name="base_link">
+    <inertial>
+      <origin xyz="-0.00317872533997 0 -0.00636998020813" rpy="0 0 0" />
+      <mass value="12.5304901802625" />
+      <inertia ixx="0.138545671252" ixy="0" ixz="-0.00161754671932" iyy="0.142644400126" iyz="0" izz="0.0872254685246" />
+    </inertial>
+    <visual>
+      <origin xyz="0 0 -0.127" rpy="0 0 0" />
+      <geometry>
+        <mesh filename="package://fanuc_cr7ia_l_description/meshes/base_link.STL" />
+      </geometry>
+      <material name="fanuc_green" />
+    </visual>
+    <collision>
+      <origin xyz="0 0 -0.127" rpy="0 0 0" />
+      <geometry>
+        <mesh filename="package://fanuc_cr7ia_l_description/meshes/base_link.STL" />
+      </geometry>
+    </collision>
+  </link>
+  <joint name="joint_1" type="revolute">
+    <parent link="base_link" />
+    <child link="link_1" />
+    <origin xyz="0 0 0.156" rpy="1.57079632679 0 0" />
+    <axis xyz="0 1 0" />
+    <limit lower="-2.96706" upper="2.96706" effort="150" velocity="8.72665" />
+  </joint>
+  <link name="link_1">
+    <inertial>
+      <origin xyz="0.0127680913048 0.0865892001775 0" rpy="0 0 0" />
+      <mass value="9.22722502740056" />
+      <inertia ixx="0.0694116344934704" ixy="-0.0108729358279374" ixz="1.38777878078145E-17" iyy="0.0521775413157029" iyz="-2.60208521396521E-18" izz="0.0606586604689242" />
+    </inertial>
+    <visual>
+      <origin xyz="0 0 0" rpy="0 0 0" />
+      <geometry>
+        <mesh filename="package://fanuc_cr7ia_l_description/meshes/Link1.STL" />
+      </geometry>
+      <material name="fanuc_green" />
+    </visual>
+    <collision>
+      <origin xyz="0 0 0" rpy="0 0 0" />
+      <geometry>
+        <mesh filename="package://fanuc_cr7ia_l_description/meshes/Link1.STL" />
+      </geometry>
+    </collision>
+  </link>
+  <joint name="joint_2" type="revolute">
+    <parent link="link_1" />
+    <child link="link_2" />
+    <origin xyz="0.05 0.174 0" rpy="0 0 0" />
+    <axis xyz="0 0 -1" />
+    <limit lower="-1.151917" upper="1.745329" effort="300" velocity="8.72665" />
+  </joint>
+  <link name="link_2">
+    <inertial>
+      <origin xyz="0 0.165854917737 0" rpy="0 0 0" />
+      <mass value="20.7372020308917" />
+      <inertia ixx="0.432034546925631" ixy="5.30825383648903E-16" ixz="-6.93889390390723E-17" iyy="0.0586330945963723" iyz="2.60208521396521E-17" izz="0.440458754766535" />
+    </inertial>
+    <visual>
+      <origin xyz="0 0 0" rpy="0 0 0" />
+      <geometry>
+        <mesh filename="package://fanuc_cr7ia_l_description/meshes/Link2.STL" />
+      </geometry>
+      <material name="fanuc_green" />
+    </visual>
+    <collision>
+      <origin xyz="0 0 0" rpy="0 0 0" />
+      <geometry>
+        <mesh filename="package://fanuc_cr7ia_l_description/meshes/Link2.STL" />
+      </geometry>
+    </collision>
+  </link>
+  <joint name="joint_3" type="revolute">
+    <parent link="link_2" />
+    <child link="link_3" />
+    <origin xyz="0 0.44 0" rpy="0 0 0" />
+    <axis xyz="0 0 -1" />
+    <limit lower="-4.258603" upper="2.426008" effort="150" velocity="8.72665" />
+  </joint>
+  <link name="link_3">
+    <inertial>
+      <origin xyz="0.0215739852206 0.0187502649471 0" rpy="0 0 0" />
+      <mass value="3.07047742246955" />
+      <inertia ixx="0.00556473128623597" ixy="-0.00148306732291263" ixz="1.73472347597681E-18" iyy="0.00566623831236766" iyz="3.25260651745651E-19" izz="0.00825017060646397" />
+    </inertial>
+    <visual>
+      <origin xyz="0 0 0" rpy="0 0 0" />
+      <geometry>
+        <mesh filename="package://fanuc_cr7ia_l_description/meshes/Link3.STL" />
+      </geometry>
+      <material name="fanuc_green" />
+    </visual>
+    <collision>
+      <origin xyz="0 0 0" rpy="0 0 0" />
+      <geometry>
+        <mesh filename="package://fanuc_cr7ia_l_description/meshes/Link3.STL" />
+      </geometry>
+    </collision>
+  </link>
+  <joint name="joint_4" type="revolute">
+    <parent link="link_3" />
+    <child link="link_4" />
+    <origin xyz="0.12840808629 0.035 0" rpy="0 0 0" />
+    <axis xyz="1 0 0" />
+    <limit lower="-3.316126" upper="3.316126" effort="50" velocity="8.72665" />
+  </joint>
+  <link name="link_4">
+    <inertial>
+      <origin xyz="0.116537399956 0 0" rpy="0 0 0" />
+      <mass value="8.15667172970414" />
+      <inertia ixx="0.0132377878571111" ixy="-1.26634813746307E-16" ixz="3.38379498032726E-16" iyy="0.081384384343946" iyz="-1.12757025938492E-17" izz="0.0802920240053976" />
+    </inertial>
+    <visual>
+      <origin xyz="0 0 0" rpy="0 0 0" />
+      <geometry>
+        <mesh filename="package://fanuc_cr7ia_l_description/meshes/Link4.STL" />
+      </geometry>
+      <material name="fanuc_green" />
+    </visual>
+    <collision>
+      <origin xyz="0 0 0" rpy="0 0 0" />
+      <geometry>
+        <mesh filename="package://fanuc_cr7ia_l_description/meshes/Link4.STL" />
+      </geometry>
+    </collision>
+  </link>
+  <joint name="joint_5" type="revolute">
+    <parent link="link_4" />
+    <child link="link_5" />
+    <origin xyz="0.29159191371 0 0" rpy="0 0 0" />
+    <axis xyz="0 0 -1" />
+    <limit lower="-2.094395" upper="2.094395" effort="50" velocity="8.72665" />
+  </joint>
+  <link name="link_5">
+    <inertial>
+      <origin xyz="0.00159853443262 9.66488384324e-08 2.62790400551e-09" rpy="0 0 0" />
+      <mass value="0.995056612890352" />
+      <inertia ixx="0.000805371822258642" ixy="-1.07119487244159E-10" ixz="3.55720029034936E-11" iyy="0.000831173082259851" iyz="-7.0145539623665E-10" izz="0.000842968819515884" />
+    </inertial>
+    <visual>
+      <origin xyz="0 0 0" rpy="0 0 0" />
+      <geometry>
+        <mesh filename="package://fanuc_cr7ia_l_description/meshes/Link5.STL" />
+      </geometry>
+      <material name="fanuc_green" />
+    </visual>
+    <collision>
+      <origin xyz="0 0 0" rpy="0 0 0" />
+      <geometry>
+        <mesh filename="package://fanuc_cr7ia_l_description/meshes/Link5.STL" />
+      </geometry>
+    </collision>
+  </link>
+  <joint name="joint_6" type="revolute">
+    <parent link="link_5" />
+    <child link="link_6" />
+    <origin xyz="0 0 0" rpy="0 0 0" />
+    <axis xyz="1 0 0" />
+    <limit lower="-6.283185" upper="6.283185" effort="30" velocity="8.72665" />
+  </joint>
+  <link name="link_6">
+    <inertial>
+      <origin xyz="0.0559996929012 0 0" rpy="0 0 0" />
+      <mass value="0.282836531027557" />
+      <inertia ixx="0.000134405118191702" ixy="5.72594272343907E-19" ixz="-3.22719552903888E-19" iyy="9.80795503616945E-05" iyz="-1.32984172718925E-19" izz="9.80795503616944E-05" />
+    </inertial>
+    <visual>
+      <origin xyz="0 0.00937422148224 0.00348194939681" rpy="0 0 0" />
+      <geometry>
+        <mesh filename="package://fanuc_cr7ia_l_description/meshes/Link6.STL" />
+      </geometry>
+      <material name="fanuc_green" />
+    </visual>
+    <collision>
+      <origin xyz="0 0.00937422148224 0.00348194939681" rpy="0 0 0" />
+      <geometry>
+        <mesh filename="package://fanuc_cr7ia_l_description/meshes/Link6.STL" />
+      </geometry>
+    </collision>
+  </link>
+  <joint name="joint_vacuum_plate" type="fixed">
+    <parent link="link_6" />
+    <child link="vacuum_plate" />
+    <origin xyz="-0.47 -0.932 0" rpy="0 0 0" />
+  </joint>
+  <link name="vacuum_plate">
+    <inertial>
+      <origin xyz="0.565464738329 0.932919311235 0" rpy="0 0 0" />
+      <mass value="0.409226997797675" />
+      <inertia ixx="0.000638031404701854" ixy="-2.01369174982759E-07" ixz="2.80452608835899E-18" iyy="0.000386139379689076" iyz="-4.87890977618477E-18" izz="0.000281408446827993" />
+    </inertial>
+    <visual>
+      <origin xyz="0 0 0" rpy="0 0 0" />
+      <geometry>
+        <mesh filename="package://fanuc_cr7ia_l_description/meshes/Link7.STL" />
+      </geometry>
+      <material name="fanuc_green" />
+    </visual>
+    <collision>
+      <origin xyz="0 0 0" rpy="0 0 0" />
+      <geometry>
+        <mesh filename="package://fanuc_cr7ia_l_description/meshes/Link7.STL" />
+      </geometry>
+    </collision>
+  </link>
+  <link name="tool0" />
+  <joint name="joint_tool0" type="fixed">
+    <parent link="link_6" />
+    <child link="tool0" />
+    <origin xyz="0.08 0 0" rpy="1.57079632679 0 1.57079632679" />
+  </joint>
+  <link name="tcp" />
+  <joint name="joint_tcp" type="fixed">
+    <parent link="tool0" />
+    <child link="tcp" />
+    <origin xyz="0 0 0.033" rpy="0 0 0" />
+  </joint>
+</robot>
