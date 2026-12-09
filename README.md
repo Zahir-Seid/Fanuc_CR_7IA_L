@@ -1,13 +1,16 @@
 # FANUC CR-7iA/L — Robotics Project
 
 This repository documents and implements a complete robotics pipeline for the
-**FANUC CR-7iA/L** collaborative robot: CAD source files, kinematic analysis in
-MATLAB, a ROS 2 robot description, MoveIt 2 configuration, and a Gazebo
-simulation.
+**FANUC CR-7iA/L** collaborative robot: CAD source files, kinematic and dynamic
+analysis in MATLAB, a ROS 2 robot description, MoveIt 2 configuration, and a
+Gazebo simulation.
 
 The project is developed as part of an **Introduction to Robotics** course and
 is structured so that the individual artifacts (CAD, MATLAB, ROS 2) can be
 reused independently.
+
+> **Start here:** [`docs/GUIDE.md`](docs/GUIDE.md) holds the authoritative model
+> data, conventions, decisions and current status.
 
 ## Robot
 
@@ -16,24 +19,27 @@ reused independently.
 | Model | FANUC CR-7iA/L |
 | Type | 6-axis collaborative robot |
 | Payload | 7 kg |
-| Reach | ~911 mm |
+| Reach | 911 mm |
+| Repeatability | ±0.01 mm (ISO 9283) |
+| Mass | 55.000 kg robot + 0.409 kg vacuum end-effector |
 | Use in this repo | Simulation only (no hardware integration) |
 
-> Kinematic and inertial values in the URDF are **approximate** and are being
-> replaced with measurements derived from the CAD model. See
-> [`docs/robotics/robot-description.md`](docs/robotics/robot-description.md).
+The description is generated from the real SolidWorks assembly (CAD v3). The DH
+dynamics model and the CAD model agree on forward kinematics to **0.0036 mm** at
+`q = [30, 20, -40, 10, 50, -15]°` → `[559.46, 335.29, 880.88] mm`.
 
 ## Repository layout
 
 ```text
 .
-├── cad/          CAD source and exports (SolidWorks, STEP, STL, renders)
+├── cad/          SolidWorks sources, STEP/STL exports, SW2URDF package
 ├── docker/       Reproducible ROS 2 Jazzy + Gazebo Harmonic + MoveIt 2 image
 ├── .devcontainer/VS Code / Codespaces development container
-├── docs/         Project, robotics, coursework and reference documentation
-├── matlab/       Forward/inverse kinematics, transforms and validation
+├── docs/         Project guide, robotics notes, report, references
+├── matlab/       Kinematics, dynamics, trajectories, Simulink and PCB demo
 ├── ros2_ws/      colcon workspace (description, MoveIt, Gazebo, bringup)
-└── scripts/      Helper scripts (URDF checks, launch wrappers)
+├── scripts/      Helper scripts (URDF checks, launch wrappers)
+└── urdf/         DH dynamics model (cr7ial.urdf) used by MATLAB
 ```
 
 ## Prerequisites
@@ -73,6 +79,7 @@ ros2 launch fanuc_cr7ia_l_moveit_config demo.launch.py
 
 ## Documentation
 
+- [Project guide](docs/GUIDE.md)
 - [Project overview](docs/project/project-overview.md)
 - [System architecture](docs/project/system-architecture.md)
 - [Robot description](docs/robotics/robot-description.md)
@@ -80,6 +87,7 @@ ros2 launch fanuc_cr7ia_l_moveit_config demo.launch.py
 - [MoveIt configuration](docs/robotics/moveit-configuration.md)
 - [Gazebo simulation](docs/robotics/gazebo-simulation.md)
 - [Validation](docs/robotics/validation.md)
+- [Course report](docs/coursework/report/README.md)
 - [Bibliography](docs/references/bibliography.md)
 
 ## License
