@@ -9,21 +9,27 @@
 
   <end_effector name="tool0" parent_link="link_6" group="arm"/>
 
+  <!--
+    Non-singular home: tcp at [600, 0, 420] mm with the tool pointing down.
+    |sin(q5)| = 0.84, so this is away from the wrist singularity at q5 = 0.
+    Do NOT use the all-zero pose: q = 0 is a wrist singularity.
+  -->
   <group_state name="home" group="arm">
     <joint name="joint_1" value="0"/>
-    <joint name="joint_2" value="0"/>
-    <joint name="joint_3" value="0"/>
+    <joint name="joint_2" value="0.41787"/>
+    <joint name="joint_3" value="0.15740"/>
     <joint name="joint_4" value="0"/>
-    <joint name="joint_5" value="0"/>
+    <joint name="joint_5" value="0.99552"/>
     <joint name="joint_6" value="0"/>
   </group_state>
 
+  <!-- Valid pre-grasp state (checked with /check_state_validity). -->
   <group_state name="ready" group="arm">
     <joint name="joint_1" value="0"/>
-    <joint name="joint_2" value="-0.5"/>
-    <joint name="joint_3" value="0.8"/>
+    <joint name="joint_2" value="-0.2"/>
+    <joint name="joint_3" value="0.5"/>
     <joint name="joint_4" value="0"/>
-    <joint name="joint_5" value="0.6"/>
+    <joint name="joint_5" value="1.0"/>
     <joint name="joint_6" value="0"/>
   </group_state>
 
@@ -35,5 +41,9 @@
   <disable_collisions link1="link_4" link2="link_5" reason="Adjacent"/>
   <disable_collisions link1="link_5" link2="link_6" reason="Adjacent"/>
   <disable_collisions link1="link_6" link2="tool0" reason="Adjacent"/>
+  <disable_collisions link1="link_6" link2="vacuum_plate" reason="Adjacent"/>
+
+  <!-- Fixed siblings of link_6: the tool frame has no collision geometry. -->
+  <disable_collisions link1="vacuum_plate" link2="tool0" reason="Never"/>
 
 </robot>
