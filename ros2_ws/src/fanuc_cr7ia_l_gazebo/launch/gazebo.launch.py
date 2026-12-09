@@ -8,10 +8,16 @@ from launch.actions import (
     SetEnvironmentVariable,
     TimerAction,
 )
-from launch.conditions import IfCondition
+from launch.conditions import IfCondition, UnlessCondition
 from launch.substitutions import Command, LaunchConfiguration
 from launch_ros.actions import Node
 from launch_ros.parameter_descriptions import ParameterValue
+
+
+def _prepend(path, value):
+    """Return `value` followed by the current environment entry `path`."""
+    current = os.environ.get(path, '')
+    return value + (':' + current if current else '')
 
 
 def generate_launch_description():
@@ -20,30 +26,48 @@ def generate_launch_description():
 
     xacro_file = os.path.join(description_share, 'urdf', 'fanuc_cr7ia_l.urdf.xacro')
     world_file = os.path.join(gazebo_share, 'world', 'empty.sdf')
+    rviz_file = os.path.join(description_share, 'rviz', 'display.rviz')
 
     use_sim_time = LaunchConfiguration('use_sim_time')
     use_rviz = LaunchConfiguration('use_rviz')
+    headless = LaunchConfiguration('headless')
 
     robot_description = ParameterValue(
         Command(['xacro ', xacro_file, ' use_sim:=true']),
         value_type=str,
     )
 
-    # Make the description and world resources discoverable by gz-sim.
-    resource_path = ':'.join([description_share, gazebo_share])
-    gz_plugin_path = '/opt/ros/jazzy/lib'
+    # `package://` URIs resolve from the install share directory; plugins from
+    # the ros_gz / gz_ros2_control install lib directories.
+    gz_resource_path = _prepend(
+        'GZ_SIM_RESOURCE_PATH',
+        os.path.dirname(description_share) + ':' + os.path.dirname(gazebo_share),
+    )
+    gz_plugin_path = _prepend('GZ_SIM_SYSTEM_PLUGIN_PATH', '/opt/ros/jazzy/lib')
+
+    gz_gui = ExecuteProcess(
+        cmd=['gz', 'sim', '-r', '-v', '4', world_file],
+        output='screen',
+        condition=UnlessCondition(headless),
+    )
+    # Headless still runs the server (and therefore physics + controllers).
+    gz_server = ExecuteProcess(
+        cmd=['gz', 'sim', '-s', '-r', '-v', '4', world_file],
+        output='screen',
+        condition=IfCondition(headless),
+    )
 
     return LaunchDescription([
         DeclareLaunchArgument('use_sim_time', default_value='true'),
         DeclareLaunchArgument('use_rviz', default_value='false'),
+        DeclareLaunchArgument('headless', default_value='false',
+                              description='Run the Gazebo server without the GUI'),
 
-        SetEnvironmentVariable('GZ_SIM_RESOURCE_PATH', resource_path),
+        SetEnvironmentVariable('GZ_SIM_RESOURCE_PATH', gz_resource_path),
         SetEnvironmentVariable('GZ_SIM_SYSTEM_PLUGIN_PATH', gz_plugin_path),
 
-        ExecuteProcess(
-            cmd=['gz', 'sim', '-r', '-v', '4', world_file],
-            output='screen',
-        ),
+        gz_gui,
+        gz_server,
 
         Node(
             package='robot_state_publisher',
@@ -55,12 +79,23 @@ def generate_launch_description():
             }],
         ),
 
-        Node(
-            package='ros_gz_sim',
-            executable='create',
-            arguments=['-topic', 'robot_description', '-name', 'fanuc_cr7ia_l'],
-            output='screen',
-            parameters=[{'use_sim_time': use_sim_time}],
+        # Spawn `base_link` 127 mm above the ground: that is the mounting
+        # surface, which sits at z = -0.127 m in the base_link frame.
+        TimerAction(
+            period=3.0,
+            actions=[
+                Node(
+                    package='ros_gz_sim',
+                    executable='create',
+                    arguments=[
+                        '-topic', 'robot_description',
+                        '-name', 'fanuc_cr7ia_l',
+                        '-x', '0', '-y', '0', '-z', '0.127',
+                    ],
+                    output='screen',
+                    parameters=[{'use_sim_time': use_sim_time}],
+                ),
+            ],
         ),
 
         Node(
@@ -71,7 +106,7 @@ def generate_launch_description():
         ),
 
         TimerAction(
-            period=2.0,
+            period=5.0,
             actions=[
                 Node(
                     package='controller_manager',
@@ -84,7 +119,7 @@ def generate_launch_description():
             ],
         ),
         TimerAction(
-            period=4.0,
+            period=7.0,
             actions=[
                 Node(
                     package='controller_manager',
@@ -95,5 +130,13 @@ def generate_launch_description():
                     parameters=[{'use_sim_time': use_sim_time}],
                 ),
             ],
+        ),
+
+        Node(
+            package='rviz2',
+            executable='rviz2',
+            arguments=['-d', rviz_file],
+            condition=IfCondition(use_rviz),
+            parameters=[{'use_sim_time': use_sim_time}],
         ),
     ])

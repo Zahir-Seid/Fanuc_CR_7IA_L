@@ -13,15 +13,20 @@ Gazebo **Harmonic** (`gz-sim`) simulation assets for the FANUC CR-7iA/L.
 ## Usage
 
 ```bash
+cd ros2_ws && source install/setup.bash
 ros2 launch fanuc_cr7ia_l_gazebo gazebo.launch.py
+
+# Server only, no GUI
+ros2 launch fanuc_cr7ia_l_gazebo gazebo.launch.py headless:=true
 ```
 
 The launch:
 
-1. starts `gz sim`,
-2. starts `robot_state_publisher` (with `use_sim:=true`),
-3. spawns the robot from `/robot_description`,
-4. bridges `/clock`,
-5. spawns `joint_state_broadcaster` and `joint_trajectory_controller`.
+1. starts `gz sim` (GUI or `-s` when `headless:=true`),
+2. sets `GZ_SIM_RESOURCE_PATH` / `GZ_SIM_SYSTEM_PLUGIN_PATH`,
+3. starts `robot_state_publisher` (with `use_sim:=true`),
+4. spawns the robot from `/robot_description` at `z = 0.127`,
+5. bridges `/clock`,
+6. spawns `joint_state_broadcaster` and `joint_trajectory_controller`.
 
 > Gazebo Classic (`gazebo_ros`) is **not** used — this is Harmonic via `ros_gz`.
