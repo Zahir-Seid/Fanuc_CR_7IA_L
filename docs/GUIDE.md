@@ -188,11 +188,15 @@ pipeline.
 1. Confirm the environment: Ubuntu 24.04, ROS 2 Jazzy, MoveIt 2, Gazebo Harmonic.
 2. Build `ros2_ws` and validate the description (`display.launch.py` + the §3
    FK acceptance test). The CAD-derived description is already integrated.
-3. MoveIt 2: verify the SRDF, kinematics and joint limits, then run a scripted
-   pick-and-place into three bins in RViz (mock hardware first).
-4. Gazebo Harmonic with `gz_ros2_control`; keep the world and controllers in
-   sync with the MoveIt config.
-5. Then the inspection/sorting pipeline of §6 (feeder → inspection → decision →
+3. ~~MoveIt 2: verify the SRDF, kinematics and joint limits~~ **Done.** The
+   config is validated: `/compute_fk` matches the DH model and
+   `/plan_kinematic_path` reaches the non-singular `home` state.
+4. ~~Gazebo Harmonic with `gz_ros2_control`~~ **Done.** `sim.launch.py` runs
+   Gazebo + controllers + MoveIt + RViz; a MoveGroup goal executes to `home`
+   through the simulated controller (max joint error 0.7°).
+5. **Next:** scripted pick-and-place into three bins (RViz mock first, then
+   Gazebo), using the validated IK/planning services.
+6. Then the inspection/sorting pipeline of §6 (feeder → inspection → decision →
    sorting manager).
 
 ---

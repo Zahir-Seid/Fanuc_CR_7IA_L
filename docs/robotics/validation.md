@@ -70,10 +70,33 @@ Plan a known trajectory in MoveIt 2 and verify:
 - end-effector reaches the target pose;
 - `q5 = 0` is not used as a home state (wrist singularity).
 
+Validated against the CAD model:
+
+| Check | Result |
+| --- | --- |
+| `/compute_fk` at the sample pose | matches the DH model |
+| IK for `home` (tcp `[600, 0, 420]` mm, tool down) | reachable, `|sin q5| = 0.84` |
+| `/check_state_validity` for `home` / `ready` | valid, no contacts |
+| `/plan_kinematic_path` `ready` → `home` | 8-point RRTConnect trajectory |
+
+`ready` was originally a colliding pose (`link_2 <-> link_4`, 14 mm) and was
+replaced with `q = [0, -0.2, 0.5, 0, 1.0, 0] rad`, which is collision-free.
+
 ## 5. Simulation
 
 In Gazebo Harmonic, command a trajectory and confirm the joints track the
 command, TF updates, and `gz_ros2_control` exposes the expected interfaces.
+
+Validated headless:
+
+```bash
+ros2 launch fanuc_cr7ia_l_bringup sim.launch.py headless:=true use_rviz:=false
+```
+
+- `joint_state_broadcaster` and `joint_trajectory_controller` become `active`;
+- `/joint_states` is published from the simulated robot;
+- a MoveGroup goal executes to `home` with a maximum joint error of `0.71°`
+  (tolerance `0.02 rad = 1.15°`).
 
 ## 6. Regression table
 
