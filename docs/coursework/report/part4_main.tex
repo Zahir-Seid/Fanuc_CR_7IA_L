@@ -1,0 +1,148 @@
+% =====================================================================
+\section{Control}\label{sec:control}
+% =====================================================================
+\subsection{Introduction}
+The control task is to make the joint vector $\vc q(t)$ follow a desired trajectory $\vc q_d(t)$ (Section~\ref{sec:traj}) for the plant of Section~\ref{sec:dyn},
+\begin{equation}
+M(\vc q)\ddot{\vc q}+C(\vc q,\qd)\qd+\vc g(\vc q)+F_v\qd=\vc\tau .
+\end{equation}
+Two architectures are compared\cite{siciliano2025,craig2018}. In \emph{independent joint control} every joint has its own feedback loop and treats the effect of the other joints (coupling, gravity) as a disturbance. In \emph{centralized control} the full model is used to cancel the coupling and nonlinearities so that the remaining error dynamics are linear and decoupled. Throughout, $\vc e=\vc q_d-\vc q$ and $\dot{\vc e}=\qd_d-\qd$.
+
+\subsection{Independent joint control}
+Each joint is regarded as $J_i\ddot q_i+d_i=\tau_i$ with $J_i=M_{ii}$ and a lumped disturbance $d_i$ (gravity and coupling). Two decentralized laws are used:
+\begin{align}
+\text{PID:}\quad \tau_i&=K_{p,i}e_i+K_{d,i}\dot e_i+K_{i,i}\!\int e_i\,dt,\\
+\text{PD + gravity:}\quad \tau_i&=K_{p,i}e_i+K_{d,i}\dot e_i+\hat g_i(\vc q).
+\end{align}
+The gains place the nominal closed loop at natural frequency $\omega_n$ and damping $\zeta$:
+\begin{equation}
+K_{p,i}=\omega_n^2J_i,\qquad K_{d,i}=2\zeta\omega_nJ_i,\qquad K_{i,i}=K_{p,i}\,\omega_n/5,
+\end{equation}
+with $J_i=M_{ii}(\vc q_A)$ taken from the controller's model at the start pose, $\omega_n=30$ rad/s, $\zeta=1$, and the integral state clamped to $\pm200$ N\,m (anti-windup).
+
+\subsection{Centralized control: computed torque}
+With a model $\hat M,\hat C,\hat{\vc g}$ the control law is
+\begin{equation}
+\vc\tau=\hat M(\vc q)\,\vc a+\hat C(\vc q,\qd)\qd+\hat{\vc g}(\vc q),\qquad \vc a=\ddot{\vc q}_d+K_d\dot{\vc e}+K_p\vc e,
+\end{equation}
+with $K_p=\omega_n^2\mathbb 1$, $K_d=2\zeta\omega_n\mathbb 1$. It is evaluated with the Newton--Euler recursion of Section~\ref{sec:ne}, $\vc\tau=\mathrm{RNE}(\vc q,\qd,\vc a)$. Substituting in the plant gives the error equation
+\begin{equation}
+\ddot{\vc e}+K_d\dot{\vc e}+K_p\vc e=(\mathbb 1-M^{-1}\hat M)\,\vc a+M^{-1}\bigl(\vc b-\hat{\vc b}+F_v\qd\bigr),\qquad \vc b=C\qd+\vc g .
+\end{equation}
+With a perfect model and no friction the right-hand side is zero: the error obeys a linear, decoupled second-order equation for every joint, independent of the configuration. Model errors and unmodelled friction act as a disturbance on the right-hand side.
+
+\subsection{Simulation set-up}
+The plant is the rigid-body model of Section~\ref{sec:dyn} (CAD-estimated parameters), integrated with one RK4 step per sample; the controller runs at 1 kHz with a zero-order hold. The reference is the quintic joint motion $\vc q_A=[-20,25,-55,10,60,-30]^T\deg\to\vc q_B=[25,35,-75,-15,70,40]^T\deg$ in 2 s followed by a 1 s hold; the robot starts at rest on $\vc q_A$. Actuator limits are not applied because FANUC does not publish the actuator data. Three scenarios:
+\begin{itemize}
+\item \textbf{S1:} controller model equals the plant (robot with vacuum plate, no payload).
+\item \textbf{S2:} the plant carries the 7 kg payload; the controller knows the payload but its arm masses and inertias are 10\,\% too low (scale $0.9$).
+\item \textbf{S3:} as S2, plus viscous friction $F_v=[3,3,1.5,0.2,0.2,10^{-4}]^T$ N\,m\,s/rad in the plant that no controller models (representative values, not FANUC data).
+\end{itemize}
+Gains are computed from each controller's own model. For S1 the diagonal inertia is $[2.877,6.626,0.917,0.0180,0.00587,7.73\!\times\!10^{-4}]$ kg\,m$^2$ and $K_p=[2589,5963,825,16.2,5.28,0.696]$ N\,m/rad; for S2 and S3 it is $[6.232,11.12,2.662,0.1835,0.2284,1.21\!\times\!10^{-4}]$ kg\,m$^2$ and $K_p=[5609,1.00\!\times\!10^{4},2396,165.1,205.6,0.109]$ N\,m/rad.
+
+\subsection{Results}
+All values come from the MATLAB simulation (\texttt{CR7Dynamics.demoControl}, called by \texttt{run\_manuscript.m}); the underlying dynamics are verified in Section~\ref{sec:dynverif}.
+
+\begin{table}[H]\centering\scriptsize
+\begin{tabular}{@{}llrrrrrr@{}}
+\toprule
+\textbf{Scenario} & \textbf{Controller} & J1 & J2 & J3 & J4 & J5 & J6\\
+\midrule
+S1 & independent PID & 0.0465 & 0.480 & 1.29 & 0.298 & 4.13 & 0.0667\\
+ & PD + gravity & 0.0834 & 0.020 & 0.0359 & 0.136 & 0.112 & 0.0446\\
+ & computed torque & 0.00015 & 0.00029 & 0.00078 & 0.00027 & 0.0011 & 0.00024\\
+\midrule
+S2 & independent PID & 0.0428 & 0.511 & 1.12 & 0.630 & 2.45 & 0.0425\\
+ & PD + gravity & 0.0771 & 0.0555 & 0.0671 & 0.308 & 0.0615 & 0.072\\
+ & computed torque & 0.0126 & 0.114 & 0.190 & 0.080 & 0.107 & 0.0547\\
+\midrule
+S3 & independent PID & 0.0439 & 0.510 & 1.12 & 0.624 & 2.44 & 0.0487\\
+ & PD + gravity & 0.0837 & 0.0528 & 0.0788 & 0.320 & 0.0698 & 0.101\\
+ & computed torque & 0.0612 & 0.113 & 0.189 & 0.306 & 0.138 & 0.231\\
+\bottomrule
+\end{tabular}
+\caption{Maximum tracking error per joint [deg] over the 3 s simulation.}\label{tab:ctrlerr}
+\end{table}
+
+\begin{table}[H]\centering\scriptsize
+\begin{tabular}{@{}llrrrrrr@{}}
+\toprule
+\textbf{Scenario} & \textbf{Controller} & J1 & J2 & J3 & J4 & J5 & J6\\
+\midrule
+S1 & independent PID & 3.82 & 76.9 & 28.7 & 0.136 & 0.590 & $2.1\!\times\!10^{-3}$\\
+ & PD + gravity & 3.85 & 70.6 & 22.1 & 0.136 & 0.478 & $2.1\!\times\!10^{-3}$\\
+ & computed torque & 3.80 & 70.6 & 22.1 & 0.136 & 0.478 & $2.1\!\times\!10^{-3}$\\
+\midrule
+S2 & independent PID & 7.60 & 138 & 72.7 & 3.04 & 13.6 & $1.4\!\times\!10^{-4}$\\
+ & PD + gravity & 7.70 & 117 & 55.2 & 3.03 & 10.8 & $1.4\!\times\!10^{-4}$\\
+ & computed torque & 7.57 & 117 & 55.0 & 3.06 & 10.8 & $1.4\!\times\!10^{-4}$\\
+\bottomrule
+\end{tabular}
+\caption{Peak joint torque [N\,m] in S1 and S2 (in S3 the J2--J5 values are within 1\,\% of S2; J1 is about 9\,\% higher and J6 reaches $1.9\!\times\!10^{-4}$ because of the friction).}\label{tab:ctrltau}
+\end{table}
+
+\begin{figure}[H]\centering
+\includegraphics[width=0.98\textwidth]{figs/f16_control_errors.pdf}
+\caption{Tracking error of the three controllers in S1 (top) and S3 (bottom).}\label{fig:ctrlerr}
+\end{figure}
+\begin{figure}[H]\centering
+\includegraphics[width=0.6\textwidth]{figs/f17_control_summary.pdf}
+\caption{Worst tracking error over all joints, per controller and scenario.}\label{fig:ctrlsum}
+\end{figure}
+
+\subsection{Discussion}
+\begin{itemize}
+\item \textbf{Nominal model (S1).} Computed torque reduces the worst error to $1.1\times10^{-3}\deg$, about 120 times below PD with gravity compensation (0.136$\deg$) and about 3600 times below independent PID (4.13$\deg$). The residual is due to the sampled (1 kHz) implementation. Independent PID has the largest transient errors, in particular on the light wrist joints (J5: 4.13$\deg$), because gravity and inertial coupling act on each loop as disturbances; its integral term removes the steady-state error (final error $<10^{-5}\deg$).
+\item \textbf{Parameter error (S2).} With the arm mass 10\,\% off, computed torque still has the smallest errors on most joints (worst 0.19$\deg$ against 0.31$\deg$ for PD with gravity and 2.45$\deg$ for PID), but it now leaves a small steady-state error (up to 0.19$\deg$ on J3) because it has no integral action; PD with gravity compensation settles to about 0.04$\deg$ thanks to its high stiffness.
+\item \textbf{Unmodelled friction (S3).} The advantage of the model-based laws disappears on J6, where the controller stiffness is smallest ($K_p=0.109$ N\,m/rad): independent PID reaches 0.049$\deg$ whereas PD with gravity and computed torque reach 0.101$\deg$ and 0.231$\deg$, because only PID has integral action to cancel the friction. This ranking is an artefact of the link-only inertia. A real wrist axis also carries the rotor inertia reflected through its gearbox, $N^2J_r$, which FANUC does not publish and the model omits. Repeating S3 with $J_{\mathrm{ref}}=0.01$ and $0.1$ kg\,m$^2$ added to J4--J6 reduces the computed-torque J6 error from 0.231$\deg$ to 0.0024$\deg$ and 0.00024$\deg$ (Table~\ref{tab:jref}), because the error scales with $1/K_p$ and $K_p$ scales with the axis inertia. With any plausible reflected inertia all three controllers therefore reach errors of order $10^{-3}\deg$ or below on J6, and the apparent advantage of PID disappears. On J1--J5 the ranking is as in S2 and does not depend on this term.
+\item \textbf{Torques.} In S1 and S2 the peak torques of the three controllers are nearly identical, since gravity dominates (J2: 117 N\,m with the payload). PID needs a larger peak on J2 and J3 in S2 (138 and 73 N\,m) because of its integral and gravity-disturbance response.
+\item \textbf{Conclusion.} Centralized control gives the best tracking when the model is good and degrades gracefully with moderate parameter error, but it is only as good as its model. Independent joint control needs no model and is robust to friction thanks to the integral term but tracks worse during fast motions. A natural improvement, not implemented in this study, is computed torque plus an integral term.
+\end{itemize}
+
+\subsection{Sensitivity to reflected actuator inertia}\label{sec:jref}
+The model of Section~\ref{sec:dynmodel} contains only the inertia of the links. A real joint also accelerates the motor rotor and the upstream gearbox, and the gear ratio $N$ multiplies the rotor inertia by $N^2$. Neither $N$ nor $J_r$ is published by FANUC, so the model adds a constant $J_{\mathrm{ref}}$ per joint, zero by default. Table~\ref{tab:jref} repeats S3 with $J_{\mathrm{ref}}=0.01$ and $0.1$ kg\,m$^2$ on J4--J6, a range that brackets the contribution of a typical servo drive of this size. The J6 error falls by two to three orders of magnitude while J1--J3 are barely affected, which shows that the J6 conclusions above describe the link-only model and not the robot. The same caveat applies to the J6 gains quoted above.
+
+\begin{table}[H]\centering\small
+\begin{tabular}{@{}lrrrrrr@{}}
+\toprule
+$J_{\mathrm{ref}}$ on J4--J6 [kg\,m$^2$] & J1 & J2 & J3 & J4 & J5 & J6\\
+\midrule
+0 (link-only model) & 0.0612 & 0.113 & 0.189 & 0.306 & 0.138 & 0.231\\
+0.01 & 0.0569 & 0.112 & 0.187 & 0.271 & 0.125 & 0.00243\\
+0.1 & 0.0395 & 0.107 & 0.173 & 0.136 & 0.0693 & 0.000242\\
+\bottomrule
+\end{tabular}
+\caption{Maximum tracking error [deg] of computed torque in S3 when a reflected actuator inertia $J_{\mathrm{ref}}$ is added to J4--J6. $J_{\mathrm{ref}}$ is not published; the rows bracket a plausible range.}\label{tab:jref}
+\end{table}
+
+\subsection{Limits of the study}
+\begin{itemize}
+\item The plant parameters are CAD estimates (Section~\ref{sec:dynmodel}); gear dynamics, motor inertia, friction identification and torque saturation are not modelled, so the absolute errors are idealised and the comparison between controllers is the meaningful result.
+\item The J6 gains are very small because the CAD flange-plus-plate inertia is $7.7\times10^{-4}$ kg\,m$^2$ and the reflected actuator inertia is absent; with a plausible $J_{\mathrm{ref}}$ the J6 gains and errors change by orders of magnitude (Section~\ref{sec:jref}).
+\item If the payload is unknown to the controller, the wrist errors grow because the inertia-scaled wrist gains are small compared with the payload gravity torque; real wrist drives are stiffer than this model because they carry the reflected actuator inertia of Section~\ref{sec:jref}.
+\item FANUC does not publish friction coefficients; the S3 values are representative.
+\end{itemize}
+
+\subsection{Verification of the MATLAB implementation}
+The report scripts were run in MATLAB; all reference values quoted in this report were reproduced:
+\begin{table}[H]\centering\small
+\begin{tabular}{@{}p{8.3cm}p{6.6cm}@{}}
+\toprule
+\textbf{Check} & \textbf{MATLAB result}\\
+\midrule
+FK, standard vs modified DH; 200 random poses & $1.1\times10^{-13}$; $2.6\times10^{-13}$ mm\\
+IK round trip, 300 random poses & original $\vc q$ found 300/300; worst FK error $7.4\times10^{-13}$ mm\\
+Algebraic vs geometric arm angles & $4.4\times10^{-16}$ rad\\
+Newton IK from a perturbed start & 5 iterations, final error $5.7\times10^{-14}$\\
+$\det\J$ closed form vs numerical (200 poses) & $1.0\times10^{-7}$ (values up to $10^{8}$)\\
+Static torques, 7 kg payload & $[0,-47.27,-36.94,1.545,-10.59,0]$ N\,m\\
+Euler--Lagrange vs Newton--Euler & $4.7\times10^{-9}$ N\,m\\
+$\dot M-2C$ skew-symmetry; $M$ symmetry & $5.3\times10^{-11}$; $5.8\times10^{-17}$\\
+Free motion energy drift (\texttt{ode45}) & $1.3\times10^{-9}$ J\\
+Peak torque along the trajectory, arm + payload & $[7.55,116.6,54.7,3.05,10.8,\approx0]$ N\,m\\
+\bottomrule
+\end{tabular}
+\caption{Reference values reproduced by the MATLAB scripts.}
+\end{table}
+
+The control methods are part of \texttt{CR7Dynamics.m} and are listed in Appendix~C.

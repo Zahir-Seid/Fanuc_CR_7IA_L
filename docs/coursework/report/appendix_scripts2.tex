@@ -1,0 +1,17 @@
+% =====================================================================
+\section*{Appendix B: MATLAB scripts delivered with Part 2}
+% =====================================================================
+All scripts are toolbox-free (base MATLAB, R2016b or later). The Part~2 methods live in the same six files as Part~1 (Appendix~A): \texttt{CR7Kinematics.m} for Sections~7, \texttt{CR7Differential.m} for Section~8 and \texttt{CR7Trajectory.m} for Section~9. The optional \texttt{CR7Differential.crosscheck} compares forward kinematics, the Jacobian, $M$, $\vc g$ and inverse dynamics with MATLAB's Robotics System Toolbox (\texttt{rigidBodyTree}, importing a temporary URDF written from the same parameters) and, when it is on the path, with Peter Corke's Robotics Toolbox (\texttt{SerialLink}); it is skipped automatically if neither is available. On the CAD model it reproduces the forward kinematics to $1.1\times10^{-13}$ mm, the Jacobian to $5.6\times10^{-16}$, $M$ to $8.9\times10^{-16}$, $\vc g$ to $1.1\times10^{-14}$ N\,m and the inverse dynamics to $5.0\times10^{-14}$ N\,m over 20 states; the Corke checks give $1.1\times10^{-16}$ for forward kinematics, $1.1\times10^{-13}$ for the Jacobian and $3.2\times10^{-15}$ for a rest-to-rest quintic. The shipped ROS file is checked separately by \texttt{CR7Differential.checkurdf}.
+\begin{table}[H]\centering\small
+\begin{tabular}{@{}p{5.6cm}p{9.6cm}@{}}
+\toprule
+\textbf{File} & \textbf{Purpose}\\
+\midrule
+\texttt{CR7Kinematics.m} & \texttt{ik} (full decoupled IK, up to 8 solutions, labels, limit flags), \texttt{ikArm} (\texttt{'algebraic'} or \texttt{'geometric'}), \texttt{ikWrist} (\texttt{'zyz'} or \texttt{'invtrans'}), \texttt{ikNewton}\\
+\texttt{CR7Differential.m} & \texttt{jacobian} (base or tool frame), \texttt{analytic} ($W,P,R$ and $E_o$), \texttt{singularity} (closed-form $|\det\J|$, factors, type), \texttt{staticTorque} ($\vc\tau=\J^T\vc w$), optional \texttt{crosscheck}\\
+\texttt{CR7Trajectory.m} & \texttt{cubic}, \texttt{quintic}, \texttt{polyEval}, \texttt{lspb}, \texttt{tmin}, \texttt{splineVel}, \texttt{traj434}, \texttt{blend}, \texttt{slerp}\\
+\texttt{CR7Robot.m} & Shared parameters, \texttt{wrapPi}, rotations and transforms used by the three classes above\\
+\texttt{run\_manuscript.m} & Prints the reference values of Sections~7--9 (IK table, round-trip test, Newton IK, Jacobian checks, singularities, statics, trajectory peaks) and writes the figures\\
+\bottomrule
+\end{tabular}
+\end{table}

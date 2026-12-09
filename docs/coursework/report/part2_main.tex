@@ -1,0 +1,335 @@
+% =====================================================================
+\section{Inverse Kinematics}\label{sec:ik}
+% =====================================================================
+\subsection{Introduction}
+Forward kinematics maps joint space to operational space, $\vc x=\vc f(\vc q)$, with $\vc q=[q_1,\dots,q_n]^T\in Q\subset\R^n$ and $\vc x\in\R^m$ ($m=3$ for position only, $m=6$ for position and orientation). \emph{Inverse kinematics} (IK) is the opposite problem, $\vc q=\vc g(\vc x)=\vc f^{-1}(\vc x)$: given a desired pose of the flange,
+\begin{equation}
+\tr{0}{6}^{d}=\begin{bmatrix}R&\vc p\\\vc 0^T&1\end{bmatrix},\qquad R=[\vc n\ \vc s\ \vc a],
+\end{equation}
+find the joint vector $\vc q$ with $\tr{0}{6}(\vc q)=\tr{0}{6}^{d}$. IK is harder than FK because the equations are nonlinear, may have no solution (pose outside the workspace), one, several, or infinitely many (singularities, redundancy). Two families of methods exist: \emph{closed-form} (analytical) solutions, fast and giving all solutions, and \emph{numerical} (iterative) solutions, needed for redundant arms or near singularities (Section~\ref{sec:numik}).
+
+The CR-7\textit{i}A/L has $n=m=6$, a spherical wrist (the axes of J4, J5, J6 meet at $\vc p_w$) and three revolute axes (J1 is vertical, J2 and J3 are parallel). By Pieper's result a closed-form solution therefore exists\cite{siciliano2025,lynch2017}. This chapter derives it four ways and shows they agree: algebraic (Section~\ref{sec:alg}), geometric (\ref{sec:geo}), kinematic decoupling (\ref{sec:dec}) and the inverse-transformation technique (\ref{sec:invt}).
+
+\paragraph{Constants used.} From Table~\ref{tab:geo}: $a_1=50$, $a_2=440$, $a_3=35$, $d_1=330$, $d_4=420$, $d_6=80$ mm. The offset elbow makes the forearm behave like one link of length and angle offset
+\begin{equation}
+L_3=\sqrt{a_3^2+d_4^2}=421.46\text{ mm},\qquad \delta=\atan(d_4,a_3)=85.24\deg,
+\end{equation}
+and we write $\xi=q_3+\delta$ and $\psi=q_2+q_3+\delta=q_2+\xi$. With these, the wrist-centre equations of Section~\ref{sec:fkeq} become
+\begin{align}
+\rho_w-a_1&=a_2\sin q_2+L_3\sin\psi, & z_w-d_1&=a_2\cos q_2+L_3\cos\psi, \label{eq:planar}
+\end{align}
+which is a planar two-link arm in the vertical plane containing the J1 axis: link~1 has length $a_2$ and angle $q_2$, link~2 has length $L_3$ and absolute angle $\psi$, both measured from the vertical. (Proof: $a_3\sin\phi+d_4\cos\phi=L_3\sin(\phi+\delta)$ and $a_3\cos\phi-d_4\sin\phi=L_3\cos(\phi+\delta)$ with $\phi=q_2+q_3$.)
+
+\subsection{Common first step: the wrist centre}\label{sec:wc}
+Since $d_5=a_4=a_5=0$ the origins of $\{4\}$ and $\{5\}$ coincide with $\vc p_w$, and the tool axis is $\vc a=\hat{\vc Z}_6$. Hence
+\begin{equation}
+\vc p_w=\vc p-d_6\,\vc a=\begin{bmatrix}x_w\\y_w\\z_w\end{bmatrix},\qquad \rho_0=\sqrt{x_w^2+y_w^2}.
+\end{equation}
+The position of $\vc p_w$ depends on $(q_1,q_2,q_3)$ only; the orientation of the flange is then fixed by $(q_4,q_5,q_6)$.
+
+\subsection{Algebraic solution}\label{sec:alg}
+The algebraic method works directly on the forward equations, treating them as nonlinear algebraic equations in $(\cos q_i,\sin q_i)$ without drawing the geometry.
+
+\paragraph{Lemma.} $A\cos\theta+B\sin\theta=C$ with $R_0=\sqrt{A^2+B^2}\ge|C|$ has the solutions
+\begin{equation}
+\theta=\atan(B,A)\pm\arccos(C/R_0),
+\end{equation}
+because $A\cos\theta+B\sin\theta=R_0\cos(\theta-\atan(B,A))$.
+
+\paragraph{Joint 1.} The wrist centre lies in the plane through the J1 axis, so $p_w=(\rho_w\cos q_1,\rho_w\sin q_1,z_w)$ and
+\begin{equation}
+x_w\sin q_1-y_w\cos q_1=0\ \Rightarrow\ \begin{cases}q_1=\atan(y_w,x_w),&\rho_w=+\rho_0\ \text{(front)}\\ q_1=\atan(-y_w,-x_w),&\rho_w=-\rho_0\ \text{(back)}.\end{cases}
+\end{equation}
+The two choices are the ``front'' and ``back'' shoulder solutions. If $\rho_0=0$ the wrist centre is on the J1 axis, $q_1$ is arbitrary (a singularity, Section~\ref{sec:sing}).
+
+\paragraph{Joint 3.} Put $\Delta\rho=\rho_w-a_1$, $\Delta z=z_w-d_1$ and $r^2=\Delta\rho^2+\Delta z^2$. Squaring and adding the two equations \eqref{eq:planar} (or equivalently the original forms) gives
+\begin{equation}
+r^2=a_2^2+a_3^2+d_4^2+2a_2\,(a_3\cos q_3-d_4\sin q_3)
+\ \Longrightarrow\ a_3\cos q_3-d_4\sin q_3=\kappa=\frac{r^2-a_2^2-L_3^2}{2a_2}.
+\end{equation}
+This is the lemma with $A=a_3$, $B=-d_4$, $C=\kappa$, so
+\begin{equation}
+\boxed{\,q_3=-\delta\pm\arccos\!\Bigl(\frac{r^2-a_2^2-L_3^2}{2a_2L_3}\Bigr),\,}\qquad\text{i.e. }\ \xi=q_3+\delta=\pm\arccos\mathcal C,\ \ \mathcal C=\frac{r^2-a_2^2-L_3^2}{2a_2L_3}.
+\end{equation}
+A solution exists only if $|\mathcal C|\le1$, i.e. $|a_2-L_3|\le r\le a_2+L_3$ ($18.5\text{ mm}\le r\le861.5$ mm). The two signs are the ``elbow up'' ($\xi>0$) and ``elbow down'' ($\xi<0$) solutions.
+
+\paragraph{Joint 2.} With $\xi$ known, \eqref{eq:planar} becomes linear in $(\sin q_2,\cos q_2)$:
+\begin{equation}
+\Delta\rho=k_1\sin q_2+k_2\cos q_2,\quad \Delta z=k_1\cos q_2-k_2\sin q_2,\qquad k_1=a_2+L_3\cos\xi,\ k_2=L_3\sin\xi,
+\end{equation}
+whose solution (multiply by $k_1,-k_2$ and add; $k_1^2+k_2^2=r^2$) is
+\begin{equation}
+\boxed{\,q_2=\atan\bigl(k_1\Delta\rho-k_2\Delta z,\ k_1\Delta z+k_2\Delta\rho\bigr).\,}
+\end{equation}
+
+\paragraph{Wrist (joints 4--6).} With $R_{03}=R_z(q_1)R_x(-90\deg)R_z(q_2+q_3-90\deg)R_x(-90\deg)$ known, $R_{36}=R_{03}^TR$ (see Section~\ref{sec:dec}).
+
+\subsection{Geometric solution}\label{sec:geo}
+The geometric method reads the same quantities from the triangle formed by the shoulder $S=(a_1,d_1)$, the elbow $E$ and the wrist centre $W=(\rho_w,z_w)$ in the arm plane (Figure~\ref{fig:ikplane}), using trigonometry and the law of cosines, with $\atan$ to keep the correct quadrant.
+
+\begin{figure}[H]\centering
+\includegraphics[width=0.62\textwidth]{figs/f9_ik_plane.pdf}
+\caption{Geometry of the arm plane: triangle $SEW$ with sides $a_2$, $L_3$ and $r$. The solid and dotted arms are the two elbow solutions for the same wrist centre.}\label{fig:ikplane}
+\end{figure}
+
+\begin{enumerate}
+\item \textbf{Base.} $q_1$ is the azimuth of $\vc p_w$: $q_1=\atan(y_w,x_w)$ (front) or $+180\deg$ (back).
+\item \textbf{Elbow.} The interior elbow angle $\eta$ of the triangle follows from $r^2=a_2^2+L_3^2-2a_2L_3\cos\eta$:
+\begin{equation}
+\cos\eta=\frac{a_2^2+L_3^2-r^2}{2a_2L_3}\ \Rightarrow\ \eta=\arccos(\cdot)\in[0,\pi],\qquad q_3=s\,(\pi-\eta)-\delta,\ \ s=\pm1.
+\end{equation}
+The term $-\delta$ appears because the offset $a_3$ rotates the effective forearm $EW$ by $\delta$ relative to the J4 axis.
+\item \textbf{Shoulder.} The direction of $SW$ from the vertical is $\atan(\Delta\rho,\Delta z)$ and the angle at $S$ is
+\begin{equation}
+\cos\varepsilon=\frac{a_2^2+r^2-L_3^2}{2a_2r}\ \Rightarrow\ q_2=\atan(\Delta\rho,\Delta z)-s\,\varepsilon.
+\end{equation}
+\end{enumerate}
+Since $\cos\eta=-\mathcal C$, we get $\pi-\eta=\arccos\mathcal C$, so $q_3$ equals the algebraic result with $s=\pm1$ for $\xi=\pm\arccos\mathcal C$, and $q_2$ is identical to the algebraic expression (both were compared numerically). The geometric version gives insight (reach limits are $\eta=0,\pi$) and the algebraic version generalises more easily.
+
+\subsection{Kinematic decoupling (Pieper's approach)}\label{sec:dec}
+\paragraph{Inverse position.} Steps of Sections~\ref{sec:wc}--\ref{sec:geo} give $(q_1,q_2,q_3)$ from $\vc p_w$ (up to $2\times2=4$ solutions).
+\paragraph{Inverse orientation.} For each arm solution compute $R_{03}$ and
+\begin{equation}
+R_{36}=R_{03}^T R_{06}^{d}.
+\end{equation}
+From the DH tables, $R_{36}=R_z(q_4)R_x(90\deg)R_z(q_5)R_x(-90\deg)R_z(q_6)$. Because $R_x(90\deg)R_z(q_5)R_x(-90\deg)=R_y(-q_5)$,
+\begin{equation}
+R_{36}=R_z(q_4)\,R_y(-q_5)\,R_z(q_6),
+\end{equation}
+which is a $Z$--$Y$--$Z$ Euler parametrisation with angles $(q_4,-q_5,q_6)$. Comparing with the matrix of Section~\ref{sec:zyz} gives $r_{13}=-c_4s_5$, $r_{23}=-s_4s_5$, $r_{33}=c_5$, $r_{31}=s_5c_6$, $r_{32}=-s_5s_6$. Therefore, for $\sigma=\pm1$,
+\begin{equation}
+\boxed{\ q_5=\atan\!\bigl(\sigma\sqrt{r_{13}^2+r_{23}^2},\,r_{33}\bigr),\quad q_4=\atan(-\sigma r_{23},-\sigma r_{13}),\quad q_6=\atan(-\sigma r_{32},\,\sigma r_{31})\ }
+\end{equation}
+($r_{ij}$ are entries of $R_{36}$). The two values of $\sigma$ are the ``wrist non-flipped'' and ``flipped'' solutions; they are related by $q_5'=-q_5$, $q_4'=q_4+180\deg$, $q_6'=q_6+180\deg$. If $\sin q_5=0$ the wrist is singular: only $q_4+q_6$ is determined (for $q_5=0$, $q_4+q_6=\atan(r_{21},r_{11})$); set $q_4$ to its previous value.
+
+\paragraph{Number of solutions.} Two for $q_1$ $\times$ two for the elbow $\times$ two for the wrist $=8$. Solutions outside the joint limits are discarded; among the remaining ones the usual rule is to pick the one closest to the current configuration. Names used here: first letter F/B (shoulder front/back, $\rho_w\gtrless0$), second U/D (elbow, $\xi\gtrless0$), third N/F (wrist, $\sigma=-1/+1$) --- these are \emph{model} labels, not the FANUC configuration string.
+
+\begin{enumerate}
+\item $\vc p_w=\vc p-d_6\vc a$; $\rho_0=\sqrt{x_w^2+y_w^2}$.
+\item For each shoulder sign: $q_1$; $\Delta\rho$, $\Delta z$, $r$; reject if $|\mathcal C|>1$.
+\item For each elbow sign: $q_3$, then $q_2$.
+\item $R_{36}=R_{03}^TR$; for each wrist sign: $q_4,q_5,q_6$ (handle $\sin q_5=0$).
+\item Wrap to $(-180\deg,180\deg]$, test against the limits, choose.
+\end{enumerate}
+
+\begin{table}[H]\centering\scriptsize
+\begin{tabular}{@{}lrrrrrrc@{}}
+\toprule
+\textbf{Sol.} & $q_1$ & $q_2$ & $q_3$ & $q_4$ & $q_5$ & $q_6$ & \textbf{In limits}\\
+\midrule
+FUN & 83.0 & 54.5 & 4.7 & $-65.1$ & $-48.7$ & $-67.2$ & yes\\
+FUF & 83.0 & 54.5 & 4.7 & 114.9 & 48.7 & 112.8 & yes\\
+FDN & 83.0 & 142.0 & $-175.2$ & $-134.7$ & $-73.3$ & 41.6 & no ($q_2$)\\
+FDF & 83.0 & 142.0 & $-175.2$ & 45.3 & 73.3 & $-138.4$ & no ($q_2$)\\
+BUN & $-97.0$ & $-130.9$ & $-15.9$ & 45.3 & $-73.3$ & 41.6 & no ($q_2$)\\
+BUF & $-97.0$ & $-130.9$ & $-15.9$ & $-134.7$ & 73.3 & $-138.4$ & no ($q_2$)\\
+BDN & $-97.0$ & $-63.3$ & $-154.5$ & 94.5 & $-43.1$ & $-38.2$ & yes\\
+BDF & $-97.0$ & $-63.3$ & $-154.5$ & $-85.5$ & 43.1 & 141.8 & yes\\
+\bottomrule
+\end{tabular}
+\caption{All eight IK solutions (degrees) for the pose obtained from $\vc q=[83.0,54.5,4.7,-65.1,-48.7,-67.2]^T\deg$. Each reproduces the pose to $<10^{-12}$ mm. Limit check: $q_2\in[-66,100]\deg$ and $q_3\in[-244,139]\deg$ (datasheet drawing), other axes symmetric about zero.}\label{tab:ik8}
+\end{table}
+
+\begin{figure}[H]\centering
+\includegraphics[width=0.95\textwidth]{figs/f10_ik8.pdf}
+\caption{The eight solutions of Table~\ref{tab:ik8}: all place the flange at the same pose (grey = outside joint limits).}
+\end{figure}
+
+\paragraph{Verification.} For 300 random reachable poses the algorithm returned 8 solutions (257 poses) or 4 solutions (43 poses, the back shoulder being out of reach), every returned solution reproduced the target pose with a worst error of $8.7\times10^{-13}$, and the generating $\vc q$ was among the solutions in all 300 cases.
+
+\subsection{Inverse-transformation technique}\label{sec:invt}
+Paul's technique premultiplies the matrix equation $\tr{0}{6}^{d}=\mathbf A_1\cdots\mathbf A_6$ by successive inverses to move known quantities to one side and isolate one joint variable at a time.
+
+\paragraph{Step 1.} $\mathbf A_1^{-1}\tr{0}{6}^{d}=\mathbf A_2\cdots\mathbf A_6$. With $\mathbf A_1^{-1}=R_x(90\deg)T_x(-a_1)T_z(-d_1)R_z(-q_1)$, applied to $\vc p_w$ (which is the origin of $\{4\}$, so the right side is $\mathbf A_2\mathbf A_3[0,0,d_4,1]^T$):
+\begin{equation}
+\pre{1}{\vc p}_w=\begin{bmatrix}c_1x_w+s_1y_w-a_1\\-(z_w-d_1)\\-s_1x_w+c_1y_w\end{bmatrix}
+=\begin{bmatrix}a_2s_2+a_3s_{23}+d_4c_{23}\\-(a_2c_2+a_3c_{23}-d_4s_{23})\\0\end{bmatrix}.
+\end{equation}
+The third row gives $-s_1x_w+c_1y_w=0$ (hence $q_1$), the first two rows are exactly \eqref{eq:planar}, from which $q_3$ and $q_2$ follow as above. (The expansion of $\mathbf A_2\mathbf A_3[0,0,d_4,1]^T$ was done by hand; the resulting $\rho_w,z_w$ expressions agree with the numerical DH model of Section~\ref{sec:fkeq}.)
+
+\paragraph{Step 2.} $(\mathbf A_1\mathbf A_2\mathbf A_3)^{-1}\tr{0}{6}^{d}=\mathbf A_4\mathbf A_5\mathbf A_6$; the rotation part is $R_{36}=R_z(q_4)R_x(90\deg)R_z(q_5)R_x(-90\deg)R_z(q_6)$. Premultiplying by $\mathbf A_4^{-1}$:
+\begin{equation}
+R_x(-90\deg)R_z(-q_4)R_{36}=R_z(q_5)R_x(-90\deg)R_z(q_6).
+\end{equation}
+Equating third columns (right side: $[-s_5,\ c_5,\ 0]^T$; left side: $[c_4r_{13}+s_4r_{23},\ r_{33},\ s_4r_{13}-c_4r_{23}]^T$):
+\begin{equation}
+s_4r_{13}-c_4r_{23}=0\Rightarrow q_4=\atan(r_{23},r_{13})\ (\text{or }+180\deg),\qquad q_5=\atan\bigl(-(c_4r_{13}+s_4r_{23}),\,r_{33}\bigr).
+\end{equation}
+\paragraph{Step 3.} Premultiplying by $\mathbf A_5^{-1}$ leaves $R_z(q_6)=R_x(90\deg)R_z(-q_5)R_x(-90\deg)R_z(-q_4)R_{36}$, so $q_6=\atan(m_{21},m_{11})$ with $m_{ij}$ the entries of the right-hand matrix. Rebuilding $R_{36}$ from the three formulas reproduced the matrix to $4\times10^{-16}$ for 200 random poses.
+
+\subsection{Numerical (iterative) inverse kinematics}\label{sec:numik}
+When a closed form is unavailable or the solution must follow a previous configuration continuously, Newton--Raphson on $\vc e(\vc q)=\vc x_d-\vc f(\vc q)$ is used: $\vc q_{k+1}=\vc q_k+\J^{-1}(\vc q_k)\,\vc e_k$ with $\J$ from Section~\ref{sec:jac} and the orientation error given there. It converges quadratically near a regular solution; near singularities $\J^{-1}$ is replaced by the damped inverse of Section~\ref{sec:invdiff}.
+
+% =====================================================================
+\section{Differential Kinematics: Jacobian, Singularities and Statics}\label{sec:diff}
+% =====================================================================
+\subsection{Introduction}
+Differentiating $\vc x=\vc f(\vc q)$ gives a linear map between joint velocities and end-effector velocity, whose matrix depends on the configuration. This \emph{Jacobian} is used for velocity control, numerical IK, singularity analysis and the static relation between forces and joint torques\cite{siciliano2025,frigeni2022}.
+
+\subsection{Geometric Jacobian}\label{sec:jac}
+The geometric Jacobian relates the joint velocities to the linear and angular velocity of the flange,
+\begin{equation}
+\begin{bmatrix}\vc v\\\vc\omega\end{bmatrix}=\begin{bmatrix}\J_L(\vc q)\\\J_A(\vc q)\end{bmatrix}\qd=\J(\vc q)\,\qd,\qquad \J\in\R^{6\times6}.
+\end{equation}
+(The matrix $\J_A$ here is the angular part of the geometric Jacobian; the analytic Jacobian is written $\J_a$ below to avoid confusion.) For revolute joint $i$, with $\vc z_{i-1}$ its axis and $\vc p_{i-1}$ the origin of frame $\{i-1\}$ (standard DH frames),
+\begin{equation}
+\J_i=\begin{bmatrix}\vc z_{i-1}\times(\vc p-\vc p_{i-1})\\\vc z_{i-1}\end{bmatrix},\qquad \vc z_{i-1}=R_{0,i-1}\,\hat{\vc e}_3 .
+\end{equation}
+For the CR-7\textit{i}A/L (with $s_{23}=\sin(q_2+q_3)$, etc.):
+\begin{align}
+\vc z_0&=[0,0,1]^T, & \vc z_1&=\vc z_2=[-s_1,\ c_1,\ 0]^T, & \vc z_3&=[c_1c_{23},\ s_1c_{23},\ -s_{23}]^T,\\
+\vc p_0&=\vc 0, & \vc p_1&=[a_1c_1,\ a_1s_1,\ d_1]^T, & \vc p_2&=[\rho_2c_1,\ \rho_2s_1,\ z_2]^T,
+\end{align}
+with $\rho_2=a_1+a_2s_2$, $z_2=d_1+a_2c_2$; $\vc p_3=\vc p_2+a_3[s_{23}c_1,\ s_{23}s_1,\ c_{23}]^T$; $\vc p_4=\vc p_5=\vc p_w$; and $\vc z_4,\vc z_5$ are the third columns of $R_{04}$, $R_{05}$ (products of the rotation factors of Section~\ref{sec:fkeq}). The Jacobian expressed in the tool frame is $\pre{6}{\J}=\operatorname{diag}(R_{06}^T,R_{06}^T)\,\J$.
+
+\subsection{Analytic Jacobian}
+Differentiating a minimal orientation representation $\vc\phi$ gives the analytic Jacobian $\J_a$ with $\dot{\vc x}=[\dot{\vc p}^T,\dot{\vc\phi}^T]^T=\J_a\qd$. Linear velocity is the same, angular velocity relates to $\dot{\vc\phi}$ by $\vc\omega=E_o(\vc\phi)\dot{\vc\phi}$, so
+\begin{equation}
+\J=\begin{bmatrix}I&0\\0&E_o\end{bmatrix}\J_a,\qquad \J_a=\begin{bmatrix}I&0\\0&E_o^{-1}\end{bmatrix}\J .
+\end{equation}
+For the FANUC $W,P,R$ angles, $R=R_z(R)R_y(P)R_x(W)$, the angular velocity is $\vc\omega=\dot R\,\hat{\vc z}+\dot P\,R_z(R)\hat{\vc y}+\dot W\,R_z(R)R_y(P)\hat{\vc x}$, hence
+\begin{equation}
+E_o(\vc\phi)=\begin{bmatrix}\cos R\cos P&-\sin R&0\\\sin R\cos P&\cos R&0\\-\sin P&0&1\end{bmatrix}\ \text{(columns for }\dot W,\dot P,\dot R),\qquad \det E_o=\cos P.
+\end{equation}
+$E_o$ is singular at $P=\pm90\deg$ (representation singularity, independent of the robot), which is why the DH zero pose ($P=-90\deg$) is a bad place to use $W,P,R$ rates. Numerical check: $\J=E\J_a$ holds at a singularity-free pose ($P=-60.45\deg$, $\cos P=0.493$).
+
+\subsection{Inverse differential kinematics}\label{sec:invdiff}
+Given a desired end-effector twist $\vc v_d=[\vc v^T,\vc\omega^T]^T$, the joint rates follow from $\qd=\J^{-1}\vc v_d$ when $\J$ is square and nonsingular, as is the case for this 6-axis arm. For a redundant arm ($n>m$) the minimum-norm solution of $\min\frac12\|\qd\|^2$ subject to $\vc v_d=\J\qd$ is the right pseudo-inverse
+\begin{equation}
+\qd=\J^{\#}\vc v_d,\qquad \J^{\#}=\J^T(\J\J^T)^{-1}.
+\end{equation}
+Near a singularity $\J^{-1}$ grows without bound; the \emph{damped} (Levenberg--Marquardt) inverse $\J^*=\J^T(\J\J^T+\lambda^2I)^{-1}$ trades a small tracking error for bounded joint rates.
+
+\paragraph{Closed-loop (Newton) IK.} To reach a pose $(\vc p_d,R_d)$ iterate $\vc q\leftarrow\vc q+\J^{-1}\vc e$, with
+\begin{equation}
+\vc e=\begin{bmatrix}\vc p_d-\vc p(\vc q)\\\ \vc r\end{bmatrix},\qquad \vc r=\theta\hat{\vc k}\ \ \text{from}\ R_dR(\vc q)^T=R(\hat{\vc k},\theta)\ \ (\text{rotation vector}).
+\end{equation}
+Starting $0.15$ rad away on every joint, the error norm per iteration was $217,\ 33.9,\ 1.9,\ 1.3\times10^{-2},\ 6.2\times10^{-7},\ 2.6\times10^{-13}$: convergence in five steps, quadratic at the end.
+
+\subsection{Kinematic singularities}\label{sec:sing}
+A configuration $\vc q$ is singular when $\J(\vc q)$ loses rank ($\det\J=0$): the flange cannot move in some direction whatever the joint rates, and the joint rates needed for the neighbouring directions become unbounded.
+
+\paragraph{Decoupling.} Referring the Jacobian to the wrist centre $\vc p_w$ (a change of reference point that does not change the determinant) gives a block-triangular matrix,
+\begin{equation}
+\J_w=\begin{bmatrix}\J_{P}&0\\\J_{O1}&\J_{O2}\end{bmatrix},\qquad \det\J=\det\J_P\cdot\det\J_{O2},\quad \J_{O2}=[\vc z_3\ \vc z_4\ \vc z_5],
+\end{equation}
+where $\J_P$ is the $3\times3$ Jacobian of $\vc p_w(q_1,q_2,q_3)$. Differentiating \eqref{eq:planar} gives $\det\J_P=-\rho_w\,a_2L_3\sin(q_3+\delta)$, and $\det[\vc z_3\ \vc z_4\ \vc z_5]=\pm\sin q_5$ (since $\vc z_4\perp\vc z_3$ and $\vc z_5$ makes the angle $q_5$ with $\vc z_3$). Therefore
+\begin{equation}
+\boxed{\ |\det\J|=|\rho_w|\;a_2\,L_3\;|\sin(q_3+\delta)|\;|\sin q_5|\ }
+\end{equation}
+(verified against the numerical determinant for 200 random configurations). Three families of singularities follow:
+
+\begin{table}[H]\centering\small
+\begin{tabular}{@{}p{2.5cm}p{4.0cm}p{6.3cm}@{}}
+\toprule
+\textbf{Type} & \textbf{Condition} & \textbf{Meaning}\\
+\midrule
+Elbow (boundary) & $\sin(q_3+\delta)=0$: $q_3=-85.24\deg$ (stretched, $r=861.5$ mm) or $q_3=94.76\deg$ (folded, $r=18.5$ mm) & Upper arm and forearm are collinear; the wrist centre cannot move along the arm direction. Stretched is the workspace boundary.\\
+Shoulder & $\rho_w=0$ & Wrist centre on the J1 axis; J1 and J4/J6 rotations are not distinguishable and $q_1$ is arbitrary.\\
+Wrist & $\sin q_5=0$ ($q_5=0$ or $180\deg$) & Axes of J4 and J6 aligned; only $q_4+q_6$ matters. The DH zero pose is of this type.\\
+\bottomrule
+\end{tabular}
+\caption{Singularities of the CR-7\textit{i}A/L.}
+\end{table}
+
+\begin{figure}[H]\centering
+\includegraphics[width=0.95\textwidth]{figs/f11_singular.pdf}
+\caption{Examples of the three singularity types: stretched elbow ($q_3=-\delta$), wrist centre above the J1 axis, and aligned wrist ($q_5=0$).}
+\end{figure}
+
+\paragraph{Numerical check.} At $\vc q=\vc 0$ the numerical $\det\J\approx-4.8\times10^{-9}$ (zero) and the smallest singular value is $1.4\times10^{-16}$; at the stretched configuration ($q_2=85\deg$, $q_3=-85.24\deg$) $\det\J\approx-6.7\times10^{-9}$; at a non-singular configuration $\det\J=-5.9\times10^{7}$ and $\sigma_{min}=0.53$. The manipulability $w=\sqrt{\det(\J\J^T)}=|\det\J|$ for a square $\J$ is the closed-form product above.
+
+\subsection{Static force and torque}\label{sec:static}
+By the principle of virtual work, a wrench $\vc w=[\vc f^T,\vc\mu^T]^T$ applied by the environment on the flange (force $\vc f$ at the flange origin and moment $\vc\mu$) is balanced in static equilibrium by the joint torques
+\begin{equation}
+\boxed{\ \vc\tau=\J(\vc q)^T\vc w\ }\qquad\text{(with }\J\text{ in consistent units, e.g.\ m and rad).}
+\end{equation}
+The wrench must be expressed in the same frame as $\J$ (base frame for $\J$, tool frame for $\pre{6}{\J}$); a tool-frame wrench is rotated by $\operatorname{diag}(R_{06},R_{06})$. A force $\vc f$ acting at a point offset by $\vc r$ from the flange origin contributes the moment $\vc\mu=\vc r\times\vc f$. Conversely, $\vc w=\J^{-T}\vc\tau$ away from singularities; near a singularity the arm can resist some wrench directions with almost no torque (the dual of the lost velocity direction).
+
+% =====================================================================
+\section{Kinematic Trajectory Generation}\label{sec:traj}
+% =====================================================================
+\subsection{Introduction}
+A \emph{path} is a purely geometric curve, $\vc p(s)$ in operational space or $\vc q(\lambda)$ in joint space; a \emph{trajectory} adds the timing law, $\vc p(s(t))$ or $\vc q(\lambda(t))$, so that velocity and acceleration are defined. Trajectories can be planned in joint space (simple, no IK needed along the way, but the tool path is not controlled) or in operational space (the tool follows a prescribed Cartesian path, requiring IK at every sample)\cite{craig2018,frigeni2022}.
+
+\paragraph{Planning limits.} From the datasheet: joint speed 500\,$\deg$/s on each axis and Cartesian speed 1000 mm/s. FANUC does not publish acceleration limits; this part uses \emph{planning limits chosen here} ($\dot q_{max}=100\deg$/s, $\ddot q_{max}=300\deg$/s$^2$), well inside the datasheet values.
+
+\subsection{Trajectories in the joint space}
+\subsubsection{Point-to-point trajectories}\label{sec:p2p}
+Move one joint from $q_0$ to $q_f$ in time $T$, $\Delta q=q_f-q_0$.
+
+\paragraph{Cubic polynomial.} $q(t)=a_3t^3+a_2t^2+a_1t+a_0$ satisfies four conditions ($q_0,q_f,\dot q_0,\dot q_f$):
+\begin{equation}
+a_0=q_0,\quad a_1=\dot q_0,\quad a_2=\frac{3\Delta q-(2\dot q_0+\dot q_f)T}{T^2},\quad a_3=\frac{-2\Delta q+(\dot q_0+\dot q_f)T}{T^3}.
+\end{equation}
+Rest to rest: $q=q_0+\Delta q(3\tau^2-2\tau^3)$, $\tau=t/T$, with peak velocity $1.5\Delta q/T$ and peak acceleration $6\Delta q/T^2$ (acceleration jumps at the ends).
+
+\paragraph{Quintic polynomial.} $q(t)=\sum_{k=0}^5a_kt^k$ satisfies six conditions ($q,\dot q,\ddot q$ at both ends):
+\begin{align}
+a_0&=q_0,\ a_1=\dot q_0,\ a_2=\tfrac12\ddot q_0,\\
+a_3&=\tfrac{20\Delta q-(8\dot q_f+12\dot q_0)T-(3\ddot q_0-\ddot q_f)T^2}{2T^3},\\
+a_4&=\tfrac{-30\Delta q+(14\dot q_f+16\dot q_0)T+(3\ddot q_0-2\ddot q_f)T^2}{2T^4},\\
+a_5&=\tfrac{12\Delta q-6(\dot q_f+\dot q_0)T-(\ddot q_0-\ddot q_f)T^2}{2T^5}.
+\end{align}
+Rest to rest: $q=q_0+\Delta q(10\tau^3-15\tau^4+6\tau^5)$, peak velocity $1.875\Delta q/T$, peak acceleration $5.774\Delta q/T^2$. The coefficients were checked against the direct solution of the $6\times6$ linear system (error $5\times10^{-15}$).
+
+\paragraph{Trapezoidal velocity (LSPB).} A parabola (constant acceleration) for the blend time $t_b$, a linear segment at cruise velocity $\dot q_c$, and a symmetric deceleration parabola. Given $q_0,q_f,T$ and $\dot q_c$ with $|\Delta q|/T<|\dot q_c|\le2|\Delta q|/T$:
+\begin{equation}
+t_b=\frac{q_0-q_f+\dot q_cT}{\dot q_c},\quad \ddot q_c=\frac{\dot q_c^2}{q_0-q_f+\dot q_cT},
+\end{equation}
+\begin{equation}
+q(t)=\begin{cases}q_0+\tfrac12\ddot q_ct^2&0\le t\le t_b\\ q_0+\dot q_c(t-t_b/2)&t_b\le t\le T-t_b\\ q_f-\tfrac12\ddot q_c(T-t)^2&T-t_b\le t\le T\end{cases}
+\end{equation}
+(signs as for $\Delta q>0$). Minimum time under $\dot q_{max},\ddot q_{max}$: $T_{min}=|\Delta q|/\dot q_{max}+\dot q_{max}/\ddot q_{max}$ if $|\Delta q|\ddot q_{max}\ge\dot q_{max}^2$ (trapezoid), otherwise $T_{min}=2\sqrt{|\Delta q|/\ddot q_{max}}$ (triangular profile). \emph{Synchronisation:} for several joints take $T=\max_iT_{min,i}$ and plan all joints over $T$.
+
+\begin{figure}[H]\centering
+\includegraphics[width=0.62\textwidth]{figs/f12_p2p.pdf}
+\caption{Point-to-point profiles: position, velocity and acceleration of cubic, quintic and LSPB motions ($-30\deg\to45\deg$ in 2 s).}
+\end{figure}
+
+\subsubsection{Trajectories using waypoints}
+Waypoints $q_1,\dots,q_N$ at times $t_1<\dots<t_N$, $h_k=t_{k+1}-t_k$.
+
+\paragraph{Concatenated cubics with specified velocities.} $N-1$ cubics, segment $k$ interpolating $(q_k,\dot q_k)\to(q_{k+1},\dot q_{k+1})$ with the coefficients above ($T=h_k$). Position and velocity are continuous; acceleration is not. Velocities must be supplied (e.g.\ the mean of the adjacent slopes, or zero at stops).
+
+\paragraph{Cubic spline ($C^2$).} Choose the interior velocities so that acceleration is also continuous. With the end velocities $\dot q_1,\dot q_N$ given, the interior velocities satisfy the tridiagonal system
+\begin{equation}
+h_{k+1}\dot q_k+2(h_k+h_{k+1})\dot q_{k+1}+h_k\dot q_{k+2}=\frac{3}{h_kh_{k+1}}\Bigl[h_k^2(q_{k+2}-q_{k+1})+h_{k+1}^2(q_{k+1}-q_k)\Bigr],
+\end{equation}
+$k=1,\dots,N-2$. Specifying end accelerations is done by adding virtual points at the boundaries.
+
+\paragraph{4-3-4 polynomial.} Three segments: a quartic from $q_1$ to $q_2$, a cubic from $q_2$ to $q_3$, a quartic from $q_3$ to $q_4$: $5+4+5=14$ coefficients. Conditions: the four positions (6 conditions, interior points counted from both sides), zero initial and final velocity and acceleration (4), continuity of velocity and acceleration at the two joins (4): 14 linear equations. It is often used in pick and place.
+
+\paragraph{Linear segments with parabolic blends.} Straight segments with slopes $v_k=(q_{k+1}-q_k)/h_k$; around each interior waypoint $k$ a parabolic blend of duration $\Delta t_k$ centred on $t_k$ changes the velocity from $v_{k-1}$ to $v_k$ with acceleration $a_k=(v_k-v_{k-1})/\Delta t_k$:
+\begin{equation}
+q(t)=q_k-v_{k-1}\tfrac{\Delta t_k}{2}+v_{k-1}\tau+\tfrac12a_k\tau^2,\qquad \tau=t-(t_k-\tfrac{\Delta t_k}{2})\in[0,\Delta t_k].
+\end{equation}
+The trajectory passes \emph{near} but not through the interior waypoints.
+
+\begin{figure}[H]\centering
+\includegraphics[width=0.95\textwidth]{figs/f13_waypoints.pdf}
+\caption{Waypoint methods through $q=[-30,10,60,45]\deg$ at $t=[0,1,2.5,4]$ s: position (left) and acceleration (right).}
+\end{figure}
+
+\subsection{Trajectories in the operational space}
+\paragraph{Cartesian straight line.} $\vc p(s)=\vc p_i+s(\vc p_f-\vc p_i)$, $s\in[0,1]$, with path length $\sigma(t)=Ls(t)$, $L=\|\vc p_f-\vc p_i\|$, and $s(t)$ any timing law (trapezoidal, quintic, \dots). Peak Cartesian speed for a quintic $s(t)$ is $1.875L/T$.
+
+\paragraph{Orientation interpolation.} Three options:
+\begin{enumerate}
+\item \textbf{Minimal representation} (e.g.\ $W,P,R$): $\vc\phi(s)=\vc\phi_i+s(\vc\phi_f-\vc\phi_i)$. Simple but the angular velocity is not constant, angles must be unwrapped (take the difference modulo $360\deg$), and the path passes through representation singularities if $P$ approaches $\pm90\deg$.
+\item \textbf{Axis--angle:} from $R_i^TR_f=R(\hat{\vc k},\theta_f)$ use $R(t)=R_iR(\hat{\vc k},\theta_f\,s(t))$ (constant rotation axis).
+\item \textbf{Unit quaternions (SLERP):} with $\cos\Omega=\vc q_i\cdot\vc q_f$ (flip the sign of $\vc q_f$ if the dot product is negative),
+\begin{equation}
+\vc q(s)=\frac{\sin((1-s)\Omega)}{\sin\Omega}\vc q_i+\frac{\sin(s\Omega)}{\sin\Omega}\vc q_f .
+\end{equation}
+SLERP and axis--angle give the same rotation (checked to $3\times10^{-16}$).
+\end{enumerate}
+
+\paragraph{From the operational path to joints.} At each sample the pose $(\vc p(t),R(t))$ is converted with the IK of Section~\ref{sec:ik}; the solution nearest to the previous configuration (smallest maximum joint change) is selected so that the joint trajectory is continuous; alternatively $\qd=\J^{-1}\vc v_d$ is integrated with the closed-loop correction of Section~\ref{sec:invdiff}.
+
+Interpolating $W,P,R$ naively fails in the simulation of Figure~\ref{fig:cart}: $W$ goes from $+148.5\deg$ to $-140.0\deg$, so the linear interpolation turns the long way round (a $288\deg$ swing instead of $71.5\deg$) and the angular speed peaks at $321\deg$/s. With the shortest-path difference the linear $W,P,R$ interpolation behaves (peak $40.8\deg$/s), and SLERP gives the smooth constant-axis motion (peak $38.6\deg$/s).
+
+\begin{figure}[H]\centering
+\includegraphics[width=0.98\textwidth]{figs/f14_cartesian.pdf}
+\caption{Operational-space trajectory: TCP line with three robot poses, joint angles obtained by IK along the line, and angular speed for SLERP versus linear $W,P,R$ interpolation.}\label{fig:cart}
+\end{figure}

@@ -1,0 +1,145 @@
+\documentclass[11pt,a4paper]{article}
+\input{preamble}
+\begin{document}
+
+% =====================================================
+% TITLE PAGE
+% =====================================================
+\begin{titlepage}
+	\centering
+	\vspace*{0.3cm}
+
+	{\Large\bfseries ADDIS ABABA SCIENCE AND TECHNOLOGY UNIVERSITY\par}
+	\vspace{0.25cm}
+	{\large Department of Electromechanical Engineering\par}
+
+	\vspace{0.9cm}
+
+	\includegraphics[width=3.6cm]{figs_png/AASTU_Logo_2b.jpg}
+
+	\vspace{0.9cm}
+
+	{\large\bfseries ROBOTICS PROJECT\par}
+
+	\vspace{0.6cm}
+
+	{\LARGE\bfseries
+		Design, Modeling and Simulation of the\\[3pt]
+		FANUC CR-7\textit{i}A/L Collaborative Robot\par}
+
+	\vspace{1.2cm}
+
+	{\large\bfseries Submitted by:\par}
+	\vspace{0.35cm}
+
+	{\renewcommand{\arraystretch}{1.45}
+		\begin{tabular}{|c|l|c|}
+			\hline
+			\textbf{No.} & \textbf{Name} & \textbf{ID} \\
+			\hline
+			1 & Zahir Ahmed      & ETS1501/15 \\
+			\hline
+			2 & Zelalem Tirusew  & ETS1506/15 \\
+			\hline
+			3 & Zzeriayakob Dinberu & ETS1518/15 \\
+			\hline
+			4 & Worku Bante      & ETS1350/15 \\
+			\hline
+			5 & Samuel Alemayehu & ETS1128/13 \\
+			\hline
+		\end{tabular}\par}
+
+	\vspace{1.1cm}
+
+	{\large\bfseries Submitted to:\par}
+	\vspace{0.25cm}
+	Mr Mulat Tigabu \\
+	Department of Electromechanical Engineering, AASTU\par
+
+	\vfill
+
+	{\large November 17, 2026\par}
+
+\end{titlepage}
+\setcounter{page}{2}
+
+\newpage
+\phantomsection
+\section*{Abstract}
+\addcontentsline{toc}{section}{Abstract}
+This report presents the kinematic modeling of the FANUC CR-7\textit{i}A/L, a six-axis collaborative robot with a spherical wrist and a reach of 911 mm. Starting from the manufacturer's specifications, it develops the spatial descriptions and transformations needed to model the arm, and derives forward kinematics using both the standard and modified Denavit--Hartenberg conventions. Closed-form inverse kinematics is obtained by algebraic, geometric, kinematic-decoupling and inverse-transformation methods, giving up to eight solutions per pose. The geometric Jacobian is used for inverse differential kinematics, kinematic singularity analysis (a closed-form determinant identifies elbow, shoulder and wrist singularities) and static force--torque mapping. Joint-space and operational-space trajectory generation is also covered. The rigid-body dynamic model is then derived with both the Euler--Lagrange and Newton--Euler formulations, using CAD mass properties. Independent PID, PD with gravity compensation and computed-torque control are compared in simulation under model error and unmodelled friction. All derived expressions were verified numerically, and MATLAB implementations are provided as supporting material.
+
+\newpage
+\tableofcontents
+\newpage
+\input{part1_main}
+\newpage
+\input{part2_main}
+\newpage
+\input{part3_main}
+\newpage
+\input{part4_main}
+\newpage
+\input{appendices}
+\input{appendix_scripts2}
+\input{appendix_scripts3}
+\input{appendix_dynamics}
+
+\newpage
+\phantomsection
+\addcontentsline{toc}{section}{References}
+\begin{thebibliography}{10}
+
+\bibitem{siciliano2025}
+B.~Siciliano, L.~Villani, G.~Oriolo and A.~De~Luca.
+\newblock \emph{Foundations of Robotics}.
+\newblock Springer, 2025.
+
+\bibitem{frigeni2022}
+F.~Frigeni.
+\newblock \emph{Industrial Robotics Control: Mathematical Models, Software Architecture, and Electronics Design}.
+\newblock Apress, 2022.
+
+\bibitem{craig2018}
+J.~J.~Craig.
+\newblock \emph{Introduction to Robotics: Mechanics and Control}, 4th edition.
+\newblock Pearson, 2018.
+
+\bibitem{lynch2017}
+K.~M.~Lynch and F.~C.~Park.
+\newblock \emph{Modern Robotics: Mechanics, Planning, and Control}.
+\newblock Cambridge University Press, 2017.
+
+\bibitem{corke2023matlab}
+P.~Corke, W.~Jachimczyk and R.~Pillat.
+\newblock \emph{Robotics, Vision and Control: Fundamental Algorithms in MATLAB}, 3rd edition.
+\newblock Springer, 2023.
+
+\bibitem{corke2023python}
+P.~Corke.
+\newblock \emph{Robotics, Vision and Control: Fundamental Algorithms in Python}, 3rd edition.
+\newblock Springer, 2023.
+
+\bibitem{fanuc-datasheet}
+FANUC Corporation.
+\newblock \emph{CR-7\textit{i}A/7L Datasheet}.
+\newblock FANUC, n.d.
+
+\bibitem{fanuc-collab-manual}
+FANUC Corporation.
+\newblock \emph{Collaborative Robot Function Operator's Manual}, B-83744EN/04.
+\newblock FANUC, Yamanashi.
+
+\bibitem{fanuc-catalogue}
+FANUC Corporation.
+\newblock \emph{Small Collaborative Robot Catalogue}, RCR-7\textit{i}A(E)-02, 2018.
+\newblock FANUC, Yamanashi.
+
+\bibitem{fanuc-manual}
+FANUC Corporation.
+\newblock \emph{FANUC Robot CR-7\textit{i}A/CR-7\textit{i}A/L: Mechanical Unit Operator's Manual}, B-83774EN.
+\newblock FANUC, Yamanashi.
+
+\end{thebibliography}
+
+\end{document}

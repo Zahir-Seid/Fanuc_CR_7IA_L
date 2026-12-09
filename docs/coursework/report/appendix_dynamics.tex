@@ -1,0 +1,95 @@
+% =====================================================================
+\section*{Appendix D: Kinetic energy of a rigid body}
+% =====================================================================
+Let the body have mass $m$, centre of mass $C$ at $\vc p_c$, and angular velocity $\vc\omega$. For a mass element at $\vc p_c+\vc\rho$, with $\int\vc\rho\,dm=\vc 0$ by the definition of the centre of mass, the velocity is
+\begin{equation}
+\vc v=\vc v_c+\vc\omega\times\vc\rho,\qquad \vc v_c=\dot{\vc p}_c .
+\end{equation}
+The kinetic energy is therefore
+\begin{align}
+K&=\tfrac12\int\vc v^T\vc v\,dm \nonumber\\
+&=\tfrac12m\,\vc v_c^T\vc v_c+\vc v_c^T\Bigl(\vc\omega\times\int\vc\rho\,dm\Bigr)
+ +\tfrac12\int(\vc\omega\times\vc\rho)^T(\vc\omega\times\vc\rho)\,dm .
+\end{align}
+The middle term vanishes, and the identity
+\begin{equation}
+(\vc\omega\times\vc\rho)^T(\vc\omega\times\vc\rho)
+=\vc\omega^T\bigl(\|\vc\rho\|^2I_3-\vc\rho\vc\rho^T\bigr)\vc\omega
+\end{equation}
+gives
+\begin{equation}
+K=\tfrac12m\,\vc v_c^T\vc v_c+\tfrac12\,\vc\omega^T I_c\,\vc\omega,\qquad
+I_c=\int\bigl(\|\vc\rho\|^2I_3-\vc\rho\vc\rho^T\bigr)dm .
+\end{equation}
+Expressed in frame $\{i\}$ the inertia tensor is $I_i$; since the components of $\vc\rho$ in the base frame are $R_i\pre{i}{\vc\rho}$ with $R_i=R_{0i}$, the tensor in base axes is $I_i^0=R_iI_iR_i^T$. For link $i$,
+\begin{equation}
+\vc v_{ci}=\J_{vi}(\vc q)\qd,\qquad \vc\omega_i=\J_{\omega i}(\vc q)\qd,
+\end{equation}
+so
+\begin{equation}
+K_i=\tfrac12\,\qd^T\Bigl[m_i\,\J_{vi}^T\J_{vi}+\J_{\omega i}^T I_i^0\J_{\omega i}\Bigr]\qd .
+\end{equation}
+Summing over the six links gives $K=\tfrac12\qd^TM(\vc q)\qd$ with the inertia matrix used in Section~\ref{sec:dynenergy}. The potential energy is the sum of the gravitational terms,
+\begin{equation}
+P(\vc q)=\sum_i m_i\,g\,z_{ci}(\vc q),\qquad z_{ci}=\hat{\vc z}_0^T\vc p_{ci}.
+\end{equation}
+
+% =====================================================================
+\section*{Appendix E: From the Lagrange equations to the matrix form}
+% =====================================================================
+With $\mathcal L=K-P$ and $K=\tfrac12\qd^TM(\vc q)\qd$, the derivatives needed in the Lagrange equations are
+\begin{equation}
+\frac{\partial K}{\partial\qd}=M\qd,\qquad
+\frac{d}{dt}\frac{\partial K}{\partial\qd}=M\ddot{\vc q}+\dot M\qd,\qquad
+\frac{\partial K}{\partial q_k}=\tfrac12\,\qd^T\frac{\partial M}{\partial q_k}\qd,\qquad
+\frac{\partial P}{\partial q_k}=g_k .
+\end{equation}
+Substituting in
+\begin{equation}
+\frac{d}{dt}\frac{\partial\mathcal L}{\partial\qd}-\frac{\partial\mathcal L}{\partial\vc q}=\vc\xi
+\end{equation}
+gives, component by component,
+\begin{equation}
+\sum_jM_{kj}\ddot q_j+\sum_j\dot M_{kj}\dot q_j-\tfrac12\sum_{i,j}\frac{\partial M_{ij}}{\partial q_k}\dot q_i\dot q_j+g_k=\xi_k .
+\end{equation}
+The first two terms of the velocity quadratic form combine as
+\begin{align}
+\sum_j\dot M_{kj}\dot q_j-\tfrac12\sum_{i,j}\frac{\partial M_{ij}}{\partial q_k}\dot q_i\dot q_j
+&=\sum_{i,j}\Bigl(\frac{\partial M_{kj}}{\partial q_i}-\tfrac12\frac{\partial M_{ij}}{\partial q_k}\Bigr)\dot q_i\dot q_j \nonumber\\
+&=\sum_{i,j}\tfrac12\Bigl(\frac{\partial M_{kj}}{\partial q_i}+\frac{\partial M_{ki}}{\partial q_j}-\frac{\partial M_{ij}}{\partial q_k}\Bigr)\dot q_i\dot q_j
+=\sum_jC_{kj}\dot q_j,
+\end{align}
+where the second equality uses the symmetry of $M$ (the two first terms are the same sum after exchanging $i$ and $j$), and
+\begin{equation}
+C_{kj}=\sum_{i=1}^{6}c_{ijk}\,\dot q_i,\qquad
+c_{ijk}=\tfrac12\Bigl(\frac{\partial M_{kj}}{\partial q_i}+\frac{\partial M_{ki}}{\partial q_j}-\frac{\partial M_{ij}}{\partial q_k}\Bigr)
+\end{equation}
+are the Christoffel symbols of the first kind. This yields the matrix form
+\begin{equation}
+M(\vc q)\ddot{\vc q}+C(\vc q,\qd)\qd+\vc g(\vc q)=\vc\xi .
+\end{equation}
+The generalised force follows from virtual work. A joint displacement $\delta\vc q$ produces the flange displacement $\delta\vc x=\J\,\delta\vc q$, so the joint torques $\vc\tau$ and an external wrench $\vc h_e$ do the work
+\begin{equation}
+\delta W=\vc\tau^T\delta\vc q+\vc h_e^T\delta\vc x
+=\bigl(\vc\tau+\J^T\vc h_e\bigr)^T\delta\vc q
+\quad\Longrightarrow\quad
+\vc\xi=\vc\tau+\J^T\vc h_e .
+\end{equation}
+Hence
+\begin{equation}
+M(\vc q)\ddot{\vc q}+C(\vc q,\qd)\qd+\vc g(\vc q)=\vc\tau+\J^T\vc h_e .
+\end{equation}
+Three consequences follow directly. First, $M$ is symmetric and positive definite because $K>0$ for $\qd\ne\vc 0$. Second, with the Christoffel choice above, $\dot M-2C$ is skew-symmetric: for any $\vc x$,
+\begin{equation}
+2\vc x^TC\vc x
+=\sum_{i,j,k}\Bigl(\frac{\partial M_{kj}}{\partial q_i}+\frac{\partial M_{ki}}{\partial q_j}-\frac{\partial M_{ij}}{\partial q_k}\Bigr)\dot q_i x_kx_j
+=\sum_{i,j,k}\frac{\partial M_{kj}}{\partial q_i}\dot q_i x_kx_j
+=\vc x^T\dot M\vc x,
+\end{equation}
+because the last two terms cancel by the symmetry of $M$ and of $x_kx_j$; hence $\vc x^T(\dot M-2C)\vc x=0$. Third, along a free motion ($\vc\tau=\vc 0$, $\vc h_e=\vc 0$, so $M\ddot{\vc q}=-C\qd-\vc g$),
+\begin{equation}
+\frac{d}{dt}(K+P)
+=\qd^T\bigl(M\ddot{\vc q}+\tfrac12\dot M\qd+\vc g\bigr)
+=\tfrac12\qd^T(\dot M-2C)\qd=0,
+\end{equation}
+so the total energy is conserved, as checked numerically in Section~\ref{sec:dynverif}. The same computation with $\vc\tau\ne\vc 0$ gives $\tfrac{d}{dt}(K+P)=\qd^T\vc\tau$.

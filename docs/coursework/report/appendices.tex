@@ -1,0 +1,18 @@
+% =====================================================================
+\section*{Appendix A: MATLAB scripts for Part 1 (Sections 1--6)}
+% =====================================================================
+All scripts are toolbox-free (base MATLAB, R2016b or later). The implementation is delivered as six files: five classes with static methods and one driver. The driver reproduces every check quoted in Parts~1--4 and saves the figures in \texttt{matlab/figs\_matlab/}; the numbers quoted in the text were produced by it. The optional cross-check writes a temporary URDF from the same parameters and is skipped when no supported toolbox is installed. The ROS URDF in \texttt{urdf/cr7ial.urdf} uses the same kinematic and inertial parameters and is checked by importing it into \texttt{rigidBodyTree}: it reproduces $M$ to $3\times10^{-9}$ relative, $\vc g$ and the inverse dynamics to $1.4\times10^{-7}$ N\,m, and the forward kinematics to $1.1\times10^{-13}$ mm. The original SolidWorks export under \texttt{cad/export/urdf\_mesh/} is kept unchanged; a corrected copy in the same package, \texttt{CR7iAL\_Assembly\_urdf\_mesh\_corrected.urdf}, applies the model zero, the J6 frame repair, the datasheet limits and the package base frame, and its tool frames and $M$ agree with the file above to $10^{-11}$\,m and $2\times10^{-5}$ relative (the difference is the rounding of the shipped file). Its link frames are the CAD part frames, so they differ from the DH frames by constant transforms that leave the joint axes unchanged.
+\begin{table}[H]\centering\small
+\begin{tabular}{@{}p{6.2cm}p{9.0cm}@{}}
+\toprule
+\textbf{File} & \textbf{Purpose}\\
+\midrule
+\texttt{CR7Robot.m} & Single source of truth (\texttt{data}): geometry, ranges, speeds, wrist loads, DH tables; rotations, homogeneous transforms, DH link transforms \eqref{eq:std}, \eqref{eq:mod}, orientation conversions and \texttt{plotFrame}\\
+\texttt{CR7Kinematics.m} & Forward kinematics \texttt{fk}, standard or modified DH, all link frames; closed-form and numerical IK (Part~2)\\
+\texttt{CR7Differential.m} & Geometric and analytic Jacobians, singularity measure, statics, optional cross-check against MATLAB's Robotics System Toolbox (\texttt{rigidBodyTree}) or Peter Corke's Robotics Toolbox (Part~2)\\
+\texttt{CR7Trajectory.m} & Polynomial, LSPB, spline, 4-3-4, blend and SLERP trajectories (Part~2)\\
+\texttt{CR7Dynamics.m} & Link parameters, $M(\vc q)$, $\vc g(\vc q)$, Christoffel matrix, Newton--Euler, forward dynamics, potential/energy, and the joint controllers (Parts~3--4)\\
+\texttt{run\_manuscript.m} & Driver: prints the reference checks and writes the figures; calls the five classes above\\
+\bottomrule
+\end{tabular}
+\end{table}

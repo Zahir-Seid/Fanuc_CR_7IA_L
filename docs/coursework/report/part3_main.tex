@@ -1,0 +1,213 @@
+% =====================================================================
+\section{Robot Dynamics}\label{sec:dyn}
+% =====================================================================
+\subsection{Introduction}
+Kinematics describes motion without regard to forces. \emph{Dynamics} relates the joint torques $\vc\tau$ to the resulting motion $(\vc q,\qd,\ddot{\vc q})$\cite{siciliano2025,craig2018,lynch2017}. \emph{Inverse dynamics} computes the torques needed for a given motion (control, actuator sizing); \emph{forward dynamics} computes the motion produced by given torques (simulation). The model treats the six links as rigid bodies: actuator inertia, gearbox, friction and cable effects are not included (Section~\ref{sec:dynlimits}). Two classical formulations are used: Euler--Lagrange (energy based, gives the model in closed matrix form) and Newton--Euler (recursive, efficient and used as an independent check).
+
+\subsection{Euler--Lagrange formulation}
+For generalised coordinates $\vc q=[q_1,\dots,q_6]^T$ (the joint angles) the Lagrangian is the difference between kinetic and potential energy, $\mathcal L(\vc q,\qd)=K(\vc q,\qd)-P(\vc q)$, and the equations of motion are
+\begin{equation}
+\frac{d}{dt}\frac{\partial\mathcal L}{\partial\dot q_i}-\frac{\partial\mathcal L}{\partial q_i}=\xi_i,\qquad i=1,\dots,6,
+\end{equation}
+where $\xi_i$ are the generalised forces: the joint torques $\tau_i$, plus the effect of an external wrench $\vc h_e$ applied by the environment on the flange, $\vc\xi=\vc\tau+\J^T\vc h_e$, minus friction (not included in the model).
+
+\subsection{Energy of a robot}\label{sec:dynenergy}
+Let link $i$ have mass $m_i$, centre of mass at $\vc p_{ci}$ and inertia tensor $I_i$ about its centre of mass, expressed in frame $\{i\}$. With $R_i=R_{0i}$ the rotation of frame $\{i\}$ in the base frame, the inertia tensor in base axes is $I_i^0=R_iI_iR_i^T$. The kinetic energy of a rigid body is the sum of a translational and a rotational part (derivation in Appendix~D),
+\begin{equation}
+K_i=\tfrac12m_i\,\vc v_{ci}^T\vc v_{ci}+\tfrac12\,\vc\omega_i^T I_i^0\,\vc\omega_i,\qquad
+\vc v_{ci}=\J_{vi}(\vc q)\qd,\quad\vc\omega_i=\J_{\omega i}(\vc q)\qd .
+\end{equation}
+For revolute joints and standard DH frames, with $\vc z_{j-1}$ the axis of joint $j$ and $\vc p_{j-1}$ the origin of frame $\{j-1\}$, the columns for $j\le i$ are (columns $j>i$ are zero)
+\begin{equation}
+\J_{vi}^{(j)}=\vc z_{j-1}\times(\vc p_{ci}-\vc p_{j-1}),\qquad \J_{\omega i}^{(j)}=\vc z_{j-1},\qquad \vc p_{ci}=\vc p_i+R_i\,\vc c_i ,
+\end{equation}
+where $\vc c_i$ is the centre of mass in frame $\{i\}$. The total kinetic energy is then quadratic in the joint rates,
+\begin{equation}
+K=\sum_iK_i=\tfrac12\,\qd^T M(\vc q)\,\qd,\qquad
+M(\vc q)=\sum_{i=1}^{6}\Bigl[m_i\,\J_{vi}^T\J_{vi}+\J_{\omega i}^T\,I_i^0\,\J_{\omega i}\Bigr].
+\end{equation}
+The potential energy (gravity along $-\hat{\vc z}_0$, $g=9.81$ m/s$^2$) is
+\begin{equation}
+P(\vc q)=\sum_i m_i\,g\,z_{ci}(\vc q),\qquad z_{ci}=\hat{\vc z}_0^T\vc p_{ci}.
+\end{equation}
+
+\subsection{Dynamics using Euler--Lagrange}
+Substituting $K$ and $P$ in the Lagrange equations gives (derivation in Appendix~E)
+\begin{equation}
+\boxed{\ M(\vc q)\,\ddot{\vc q}+C(\vc q,\qd)\,\qd+\vc g(\vc q)=\vc\tau+\J^T\vc h_e\ }
+\end{equation}
+with
+\begin{equation}
+C_{kj}=\sum_{i=1}^{6}c_{ijk}\,\dot q_i,\quad c_{ijk}=\tfrac12\Bigl(\frac{\partial M_{kj}}{\partial q_i}+\frac{\partial M_{ki}}{\partial q_j}-\frac{\partial M_{ij}}{\partial q_k}\Bigr),\qquad
+\vc g(\vc q)=\frac{\partial P}{\partial\vc q}=\sum_i m_i\,\J_{vi}^T\begin{bmatrix}0\\0\\g\end{bmatrix}.
+\end{equation}
+$M$ is the inertia matrix, $C\qd$ collects Coriolis and centrifugal torques, $\vc g$ is the gravity torque (the torque that holds the arm static). Properties used for checking and for control design:
+\begin{enumerate}
+\item $M(\vc q)$ is symmetric and positive definite.
+\item With the Christoffel choice of $C$ above, $\dot M-2C$ is skew-symmetric.
+\item Energy balance: $\tfrac{d}{dt}(K+P)=\qd^T\vc\tau$ (zero for free motion).
+\item The model is linear in the inertial parameters of the links.
+\end{enumerate}
+\emph{Forward dynamics:} $\ddot{\vc q}=M^{-1}(\vc\tau-C\qd-\vc g)$, integrated numerically. \emph{Inverse dynamics:} evaluate the left-hand side along a planned trajectory.
+
+\subsection{Planar two-link arm}
+For two revolute links in a vertical plane (masses $m_i$, lengths $l_i$, centre-of-mass distance $l_{ci}$, inertia $I_i$ about the centre of mass), with $c_2=\cos q_2$, $s_2=\sin q_2$:
+\begin{align}
+M&=\begin{bmatrix}m_1l_{c1}^2+m_2(l_1^2+l_{c2}^2+2l_1l_{c2}c_2)+I_1+I_2 & m_2(l_{c2}^2+l_1l_{c2}c_2)+I_2\\ m_2(l_{c2}^2+l_1l_{c2}c_2)+I_2 & m_2l_{c2}^2+I_2\end{bmatrix},\\
+C&=\begin{bmatrix}h\dot q_2&h(\dot q_1+\dot q_2)\\-h\dot q_1&0\end{bmatrix},\quad h=-m_2l_1l_{c2}s_2,\\
+\vc g&=\begin{bmatrix}(m_1l_{c1}+m_2l_1)g\cos q_1+m_2l_{c2}g\cos(q_1+q_2)\\ m_2l_{c2}g\cos(q_1+q_2)\end{bmatrix}.
+\end{align}
+The general Jacobian-based computation of Section~\ref{sec:dynenergy} reproduces this $M$ to $6\times10^{-10}$ with $m_i=1$, $l_i=1$, $l_{ci}=0.5$ and $I_i=1/12$.
+
+\subsection{Euler--Lagrange using the DH frames}
+Steps for the CR-7\textit{i}A/L:
+\begin{enumerate}
+\item From the DH tables (Section~\ref{sec:fk}) compute $R_i(\vc q)$, $\vc p_i(\vc q)$, $\vc z_{i-1}(\vc q)$.
+\item For each link, locate the centre of mass $\vc p_{ci}=\vc p_i+R_i\vc c_i$ with constant $\vc c_i$ and $I_i$ in frame $\{i\}$ (Section~\ref{sec:dynmodel}).
+\item Form $\J_{vi}$, $\J_{\omega i}$ and accumulate $M(\vc q)$ and $\vc g(\vc q)$.
+\item Obtain $C$ from the Christoffel symbols; the derivatives $\partial M/\partial q_k$ are computed by central finite differences in the scripts.
+\end{enumerate}
+
+\subsection{Newton--Euler formulation}\label{sec:ne}
+The recursive formulation computes joint torques directly without forming $M$ or $C$. With all vectors in the base frame, $\vc r_i=\vc p_i-\vc p_{i-1}$, $\vc r_{ci}=\vc p_{ci}-\vc p_{i-1}$, base acceleration $\vc a_{o0}=[0,0,g]^T$ (gravity enters as an upward acceleration of the base), $\vc\omega_0=\vc\alpha_0=\vc 0$:
+\begin{align}
+\vc\omega_i&=\vc\omega_{i-1}+\vc z_{i-1}\dot q_i, &
+\vc\alpha_i&=\vc\alpha_{i-1}+\vc z_{i-1}\ddot q_i+\vc\omega_{i-1}\times\vc z_{i-1}\dot q_i,\\
+\vc a_{oi}&=\vc a_{o,i-1}+\vc\alpha_i\times\vc r_i+\vc\omega_i\times(\vc\omega_i\times\vc r_i), &
+\vc a_{ci}&=\vc a_{o,i-1}+\vc\alpha_i\times\vc r_{ci}+\vc\omega_i\times(\vc\omega_i\times\vc r_{ci}),\\
+\vc F_i&=m_i\vc a_{ci}, & \vc N_i&=I_i^0\vc\alpha_i+\vc\omega_i\times(I_i^0\vc\omega_i).
+\end{align}
+Backward recursion from $i=6$ to $1$ with $\vc f_7=\vc n_7=\vc 0$ (or the load on the tool):
+\begin{equation}
+\vc f_i=\vc F_i+\vc f_{i+1},\qquad
+\vc n_i=\vc N_i+\vc r_{ci}\times\vc F_i+\vc n_{i+1}+\vc r_{i+1}\times\vc f_{i+1},\qquad
+\tau_i=\vc z_{i-1}^T\vc n_i .
+\end{equation}
+($\vc f_i,\vc n_i$ are the force and moment, about $\vc p_{i-1}$, that link $i-1$ exerts on link $i$.) The recursion has cost linear in the number of joints. It agrees with the Euler--Lagrange model to $4.7\times10^{-9}$ N\,m (Section~\ref{sec:dynverif}), which validates both implementations.
+
+\subsection{Dynamic model of the CR-7\textit{i}A/L}\label{sec:dynmodel}
+\subsubsection{Source of the parameters}
+FANUC does not publish link masses or inertias. The parameters are taken from the mass properties of the final SolidWorks model of the robot (nine solid parts, one file per link, in the zero pose), whose geometry agrees with the datasheet (forearm axis at 932 mm $=127+805$ mm above the mounting surface; link offsets 50, 440, 35, 420, 80 mm). The CAD is a solid-aluminium model at 2.70 g/cm$^3$ ($55.409$ kg over $20.52\times10^{6}$ mm$^3$), so the masses follow from the geometry and are not overridden by hand. The moving links total 42.470 kg and the fixed base 12.530 kg, i.e.\ 55.000 kg for the robot, which coincides with the datasheet value; the 0.409 kg vacuum plate is tooling mounted on the flange, so the complete assembly is 55.409 kg. The internal distribution is still not the real one, because motors, gearboxes and hollow castings are not modelled. The values below are therefore \emph{CAD estimates}, not measured data (see Section~\ref{sec:dynlimits}).
+
+\begin{table}[H]\centering\small
+\begin{tabular}{@{}llrrrrr@{}}
+\toprule
+\textbf{Link} & \textbf{CAD part(s)} & \textbf{Mass [kg]} & \multicolumn{3}{c}{\textbf{COM in CAD axes [mm]}}\\
+ & & & $X$ & $Y$ (up) & $Z$ & \\
+\midrule
+0 (fixed) & 01\_BasePlate & 2.317 & 0 & 7.50 & 0 &\\
+0 (fixed) & 02\_BaseHousing & 10.213 & $-3.90$ & 146.27 & 0 &\\
+1 (J1) & 03\_Waist & 9.227 & 12.77 & 369.59 & 0 &\\
+2 (J2) & 04\_UpperArm & 20.737 & 50.00 & 622.85 & 0 &\\
+3 (J3) & 05\_ElbowHousing & 3.070 & 71.57 & 915.75 & 0 &\\
+4 (J4) & 06\_Forearm & 8.157 & 294.95 & 932.00 & 0 &\\
+5 (J5) & 07\_WristHousing & 0.995 & 471.60 & 932.00 & 0 &\\
+6 (J6) & 08\_ToolFlange & 0.283 & 526.00 & 932.00 & 0 &\\
+6 (J6) & 09\_VacuumPlate & 0.409 & 565.50 & 932.90 & 0 &\\
+\bottomrule
+\end{tabular}
+\caption{CAD mass properties per part (solid aluminium at 2.70 g/cm$^3$; moving mass 42.879 kg, fixed base 12.530 kg, total 55.409 kg with the vacuum plate).}
+\end{table}
+
+\subsubsection{Conversion to the DH link frames}
+\begin{enumerate}
+\item \textbf{Units.} g $\to$ kg, mm $\to$ m, g\,mm$^2$ $\to$ kg\,m$^2$ ($\times10^{-9}$).
+\item \textbf{Sign of the products of inertia.} SolidWorks reports $L_{xy}=\int xy\,dm$ (``positive tensor notation''); the inertia tensor therefore has off-diagonal entries $-L_{xy},-L_{xz},-L_{yz}$. With this convention every transformed link tensor is positive definite (Table~\ref{tab:dynpar}).
+\item \textbf{Merging link 6.} The tool flange and the vacuum plate rotate together; their tensors are combined about the common centre of mass with the parallel-axis theorem, $I=\sum_k\bigl[I_k+m_k(\|\vc d_k\|^2\mathbb 1-\vc d_k\vc d_k^T)\bigr]$. The plate inertia is the CAD tensor of part \texttt{09\_VacuumPlate}, not a bounding-box estimate.
+\item \textbf{CAD axes to the base frame $\{0\}$.} The CAD frame has $X$ forward, $Y$ up, origin on the mounting surface; $\{0\}$ is 127 mm higher with $x_0=X$, $y_0=-Z$, $z_0=Y-127$ mm, i.e.\ $\vc v_0=\mathcal C\,\vc v_{cad}$ with $\mathcal C=\begin{bsmallmatrix}1&0&0\\0&0&-1\\0&1&0\end{bsmallmatrix}$ and $I^0=\mathcal CI_{cad}\mathcal C^T$.
+\item \textbf{Into frame $\{i\}$.} The model is in the zero pose, so $\vc c_i=R_{0i}(0)^T(\vc p_c-\vc p_i(0))$ and $I_i=R_{0i}(0)^TI^0R_{0i}(0)$.
+\end{enumerate}
+
+\begin{table}[H]\centering\scriptsize
+\begin{tabular}{@{}cr rrr rrrrrr@{}}
+\toprule
+& $m$ [kg] & \multicolumn{3}{c}{$\vc c_i$ [mm]} & \multicolumn{6}{c}{$I_i$ about the COM [kg\,m$^2$]}\\
+$i$ & & $x$ & $y$ & $z$ & $I_{xx}$ & $I_{yy}$ & $I_{zz}$ & $I_{xy}$ & $I_{xz}$ & $I_{yz}$\\
+\midrule
+1 & 9.227 & $-37.23$ & 87.41 & 0 & 0.06941 & 0.05218 & 0.06066 & 0.01087 & 0 & 0\\
+2 & 20.737 & $-274.15$ & 0 & 0 & 0.05863 & 0.4320 & 0.4405 & 0 & 0 & 0\\
+3 & 3.070 & $-16.25$ & 0 & 21.57 & 0.005666 & 0.008250 & 0.005565 & 0 & $-0.001483$ & 0\\
+4 & 8.157 & 0 & $-175.05$ & 0 & 0.08138 & 0.01324 & 0.08029 & 0 & 0 & 0\\
+5 & 0.995 & 0 & 0 & 1.60 & $8.312\!\times\!10^{-4}$ & $8.430\!\times\!10^{-4}$ & $8.054\!\times\!10^{-4}$ & 0 & 0 & 0\\
+6 & 0.692 & 0.54 & 0 & $-0.66$ & $7.447\!\times\!10^{-4}$ & $6.401\!\times\!10^{-4}$ & $7.726\!\times\!10^{-4}$ & $2.0\!\times\!10^{-7}$ & $-6.07\!\times\!10^{-6}$ & 0\\
+\bottomrule
+\end{tabular}
+\caption{Dynamic parameters of the six moving links in their DH frames (all inertia tensors are positive definite).}\label{tab:dynpar}
+\end{table}
+
+\paragraph{Payload.} The datasheet payload of 7 kg includes the tool. The 0.409 kg vacuum plate is tooling, so it uses 0.409 kg of that allowance and the heaviest admissible workpiece is 6.591 kg. The dynamics below are nevertheless computed with the full 7 kg added as a point mass at $[0,0,100\text{ mm}]$ in frame $\{6\}$ on top of the plate, which is conservative by the plate mass.
+
+\subsubsection{Results at the sample pose}
+For $\vc q=[30,20,-40,10,50,-15]^T\deg$ (robot + vacuum plate, no payload):
+\begin{equation}
+M=\begin{bmatrix}
+2.677&-0.0044&-0.0012&0.0326&0.0047&-0.0006\\
+-0.0044&6.266&1.840&-0.0057&0.0151&0.0001\\
+-0.0012&1.840&0.924&-0.0035&0.0194&0.0001\\
+0.0326&-0.0057&-0.0035&0.0173&0&0.0005\\
+0.0047&0.0151&0.0194&0&0.0058&0\\
+-0.0006&0.0001&0.0001&0.0005&0&0.0008
+\end{bmatrix}\ \text{kg\,m}^2,
+\end{equation}
+\begin{align}
+\vc g&=[0,\ -55.30,\ -24.69,\ 0.07,\ -0.48,\ 0]^T\ \text{N\,m}\quad\text{(robot + vacuum plate)},\\
+\vc g&=[0,\ -100.09,\ -59.76,\ 1.57,\ -10.74,\ 0]^T\ \text{N\,m}\quad\text{(rated 7 kg payload)}.
+\end{align}
+The inertia seen by J2 (6.27 kg\,m$^2$) is about 2.3 times that of J1, and the eigenvalues of $M$ span $7.6\times10^{-4}$ to $6.8$ kg\,m$^2$, so J6 is almost decoupled from the rest. With the payload alone (link masses set to zero) the gravity vector is $[0,-47.27,-36.94,1.55,-10.59,0]^T$ N\,m, identical to the static result of Section~\ref{sec:static}, which cross-checks the static and dynamic models.
+
+\subsubsection{Verification}\label{sec:dynverif}
+All checks were run with the MATLAB package of Appendix~C:
+\begin{itemize}
+\item Euler--Lagrange torque versus Newton--Euler recursion for 50 random states $(\vc q,\qd,\ddot{\vc q})$: maximum difference $4.7\times10^{-9}$ N\,m.
+\item $M$ symmetric to $5.8\times10^{-17}$; $M$ positive definite; $\dot M-2C$ skew-symmetric to $5.3\times10^{-11}$.
+\item $\vc g=\partial P/\partial\vc q$ checked by finite differences: $1.9\times10^{-8}$.
+\item Energy: free motion from the sample pose for 1 s, integrated with \texttt{ode45} (\texttt{RelTol} $10^{-10}$, \texttt{AbsTol} $10^{-12}$): the total energy changed by $1.3\times10^{-9}$ J. The model has no motor inertia or damping, so the nearly free wrist joints, with effective inertias of $5.8\times10^{-3}$ kg\,m$^2$ (J5) and $7.7\times10^{-4}$ kg\,m$^2$ (J6), reach $48.2$ and $14.5$ rad/s in free motion; the energy balance, not that speed, is the verification target.
+\item Optional cross-check against MATLAB's Robotics System Toolbox (\texttt{rigidBodyTree}, importing a temporary URDF written from the same parameters): forward kinematics to $1.1\times10^{-13}$ mm, geometric Jacobian to $5.6\times10^{-16}$, $M$ to $8.9\times10^{-16}$ (relative $1.4\times10^{-16}$), $\vc g$ to $1.1\times10^{-14}$ N\,m, and inverse dynamics to $5.0\times10^{-14}$ N\,m over 20 states. With Peter Corke's Robotics Toolbox the same model gives forward kinematics to $1.1\times10^{-16}$, Jacobian to $1.1\times10^{-13}$ and a rest-to-rest quintic to $3.2\times10^{-15}$. All checks use $J_{\mathrm{ref}}=0$, since neither toolbox represents reflected actuator inertia.
+\end{itemize}
+
+\subsubsection{Inverse dynamics along a trajectory}
+For the joint-space quintic motion from $\vc q_A=[-20,25,-55,10,60,-30]^T\deg$ to $\vc q_B=[25,35,-75,-15,70,40]^T\deg$ in 2 s (Section~\ref{sec:traj}), with the 7 kg payload, the torques of Figure~\ref{fig:torques} result (Newton--Euler and Euler--Lagrange agree to better than $10^{-8}$ N\,m along the path).
+
+\begin{table}[H]\centering\small
+\begin{tabular}{@{}lcccccc@{}}
+\toprule
+\textbf{Peak $|\tau|$ [N\,m]} & J1 & J2 & J3 & J4 & J5 & J6\\
+\midrule
+robot + vacuum plate & 3.80 & 70.60 & 22.06 & 0.14 & 0.48 & $<0.01$\\
+7 kg payload & 7.55 & 116.63 & 54.74 & 3.05 & 10.77 & $<0.01$\\
+gravity part only (with payload) & 0 & 115.89 & 54.74 & 2.33 & 10.85 & 0\\
+\bottomrule
+\end{tabular}
+\caption{Peak joint torques along the quintic trajectory.}\label{tab:trautraj}
+\end{table}
+Gravity dominates: for J2 the inertial contribution is below 1 N\,m of the 117 N\,m peak, and only J1 (vertical axis, no gravity torque) is purely inertial. These are actuator torques; they are not comparable with the wrist load ratings of Table~\ref{tab:axes}, which bound the payload, not the drive. The payload itself is checked in Table~\ref{tab:wristload}: at the rated 7 kg the largest moment is 12.8 N\,m on J5, 77\,\% of the 16.6 N\,m allowable, and the largest added inertia is 0.244 kg\,m$^2$, 52\,\% of 0.47.
+
+\begin{table}[H]\centering\small
+\begin{tabular}{@{}lrrrrrr@{}}
+\toprule
+ & \multicolumn{3}{c}{\textbf{Load moment [N\,m]}} & \multicolumn{3}{c}{\textbf{Load inertia [kg\,m$^2$]}}\\
+\cmidrule(lr){2-4}\cmidrule(lr){5-7}
+\textbf{Load case} & J4 & J5 & J6 & J4 & J5 & J6\\
+\midrule
+allowable\cite{fanuc-datasheet} & 16.6 & 16.6 & 9.4 & 0.47 & 0.47 & 0.15\\
+7 kg, COM on the flange axis & 12.36 & 12.36 & 0 & 0.227 & 0.227 & 0\\
+7 kg, COM 50 mm off axis & 12.71 & 12.82 & 3.43 & 0.244 & 0.244 & 0.0175\\
+7 kg + plate, COM on axis & 12.74 & 12.74 & 0.004 & 0.231 & 0.231 & 0.0006\\
+\bottomrule
+\end{tabular}
+\caption{Worst-case load on each wrist axis over 2000 random poses (\texttt{CR7Dynamics.payloadLoads}), against the allowable load moment and inertia. The plate adds 0.38 N\,m on J4--J5 (3\,\%) and is negligible on J6.}\label{tab:wristload}
+\end{table}
+
+\begin{figure}[H]\centering
+\includegraphics[width=0.98\textwidth]{figs/f15_torques.pdf}
+\caption{Inverse dynamics of the quintic joint motion $\vc q_A\to\vc q_B$ in 2 s with a 7 kg payload: total joint torques (left) and the gravity term (right).}\label{fig:torques}
+\end{figure}
+
+\subsubsection{Limits of the model}\label{sec:dynlimits}
+\begin{itemize}
+\item The link inertias are CAD values for solid aluminium parts. The real arm has hollow castings and heavy motors and gearboxes, so the real distribution differs; the CAD robot mass is 55.000 kg (55.409 kg with the tooling plate), coinciding with the datasheet, and the parameter \texttt{mass\_scale} can be used to study a uniform mass/inertia error.
+\item No rotor inertia, gear ratio or friction: these are not published and would be needed for a motor-level model. The reflected actuator inertia $N^2J_r$ is added as a constant $J_{\mathrm{ref}}$ when requested (Section~\ref{sec:jref}); with $J_{\mathrm{ref}}=0$ the wrist gains are those of the link-only model. Viscous friction can be added as $-F_v\qd$.
+\item Cables, tool and controller are not modelled.
+\end{itemize}
+
+

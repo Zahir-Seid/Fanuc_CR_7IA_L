@@ -1,0 +1,506 @@
+\section{The Robot: FANUC CR-7\textit{i}A/L}\label{sec:robot}
+% =====================================================================
+\subsection{What it is}
+The CR-7\textit{i}A/L is the long-arm variant of FANUC's small collaborative robot family (CR-4\textit{i}A, CR-7\textit{i}A, CR-7\textit{i}A/L, CR-14\textit{i}A/L)\cite{fanuc-datasheet,fanuc-catalogue}. It is a six-axis, all-revolute (6R) serial arm with a spherical wrist; its mechanical design is based on the LR~Mate series. It is used for assembly, machine tending, inspection, dispensing and part handling without safety fencing (power-and-force limiting), and it is driven by an R-30\textit{i}B (Mate) Plus controller. FANUC lists the CR-7\textit{i}A/L as a legacy product (the CRX family is its successor line), but the mechanical manual\cite{fanuc-manual} remains the authoritative data source.
+
+\begin{figure}[H]\centering
+\includegraphics[width=0.62\textwidth]{figs/f6_side.pdf}
+\caption{Kinematic skeleton of the CR-7\textit{i}A/L in the zero pose (side view) with the link dimensions used in this project. Drawn from the verified model of Section~\ref{sec:fk}.}\label{fig:side}
+\end{figure}
+
+\subsection{Specification table}
+\begin{table}[H]\centering\small
+\begin{tabular}{@{}p{4.6cm}p{5.4cm}p{5.0cm}@{}}
+\toprule
+\textbf{Item} & \textbf{Value (FANUC data)} & \textbf{Note / alternative value}\\
+\midrule
+Type / axes & Articulated, 6 axes (J1--J6) & Spherical wrist\\
+Max.\ load at wrist & 7 kg & Includes tool, cables and swing\\
+Reach & 911 mm & Standard CR-7\textit{i}A: 717 mm\\
+Repeatability & $\pm 0.01$ mm & ISO 9283\\
+Mass (no controller) & 55 kg & CR-7\textit{i}A: 53 kg\\
+Mounting & Floor, upside-down, angle/wall & Wall mount restricts workspace with payload\\
+Protection & IP67 body, wrist and J3 arm & \\
+Controller & R-30\textit{i}B Mate Plus / R-30\textit{i}B Plus & \\
+Average power & 0.5 kW (datasheet) & \\
+Max.\ Cartesian speed & 1000 mm/s (datasheet) & Default collaborative limit 500 mm/s\\
+Ambient temperature & 0 to 45\,$\deg$C & Humidity normally $\le 75$\,\%RH, no dew/frost\\
+Vibration (installation) & $\le 4.9$ m/s$^2$ (0.5 G) & \\
+Safety compliance & ISO 10218-1 (certified) & Power-and-force limiting\\
+\bottomrule
+\end{tabular}
+\caption{General specifications\cite{fanuc-datasheet,fanuc-catalogue}.}\label{tab:gen}
+\end{table}
+
+\subsection{Axis data}
+\begin{table}[H]\centering\small
+\begin{tabular}{@{}cccccc@{}}
+\toprule
+\textbf{Axis} & \textbf{Travel [$\deg$]} & \textbf{Speed [$\deg$/s]} & \textbf{Speed [rad/s]} & \textbf{Moment [N\,m]} & \textbf{Inertia [kg\,m$^2$]}\\
+\midrule
+J1 & 340 (360 opt.) & 500 & 8.73 & -- & --\\
+J2 & 166 (100/66) & 500 & 8.73 & -- & --\\
+J3 & 383 (244/139) & 500 & 8.73 & -- & --\\
+J4 & 380 & 500 & 8.73 & 16.6 & 0.47\\
+J5 & 240 & 500 & 8.73 & 16.6 & 0.47\\
+J6 & 720 & 500 & 8.73 & 9.4 & 0.15\\
+\bottomrule
+\end{tabular}
+\caption{Axis travel (total and split), maximum speed, and allowable wrist load moment / inertia (J4--J6)\cite{fanuc-datasheet,fanuc-catalogue}.}\label{tab:axes}
+\end{table}
+
+\textbf{Source notes.}
+\begin{itemize}
+\item \emph{Joint speed.} The CR-7\textit{i}A/7L datasheet gives 500\,$\deg$/s on every axis, with maximum Cartesian speed 1000 mm/s; the default collaborative speed limit is 500 mm/s\cite{fanuc-collab-manual}.
+\item \emph{J3 travel.} The CR-7\textit{i}A/7L datasheet gives J3 = 384$\deg$ in its table, but the arcs of its own dimensional drawing span $244\deg$ to the rear and $139\deg$ to the front, i.e.\ $383\deg$; the RCR-7\textit{i}A(E)-02 catalogue also gives 383$\deg$ (6.68 rad). This project uses 383$\deg$. J5 is 240$\deg$ in both documents.
+\item \emph{Joint limits.} From the arcs in the datasheet drawing, J2 spans $100\deg$ forward and $66\deg$ backward of the vertical, i.e.\ $q_2\in[-66\deg,+100\deg]$, and J3 spans $244\deg$ to the rear and $139\deg$ to the front, i.e.\ $q_3\in[-244\deg,+139\deg]$, in the model convention. J1, J4, J5 and J6 are taken symmetric about the model zero: $\pm170\deg$, $\pm190\deg$, $\pm120\deg$ and $\pm360\deg$.
+\end{itemize}
+
+\subsection{Link geometry used for the kinematic model}
+The dimensions in Table~\ref{tab:geo} are read from the FANUC dimensional drawing of the CR-7\textit{i}A/L (dimensions 50, 420, 80, 440, 35 and 330 mm)\cite{fanuc-datasheet}. They reproduce the published reach: $a_1+a_2+\sqrt{a_3^2+d_4^2}=911.5$ mm. The same drawing reproduces the CR-7\textit{i}A reach as $50+335+\sqrt{35^2+330^2}=716.9$ mm against the published 717 mm, which confirms that the 35 mm elbow offset belongs to the same family. The drawing also shows 127 mm below the 330 mm dimension, and the J2 axis lies 457 mm above the mounting surface; the model base frame $\{0\}$ is placed 127 mm above the mounting surface on the J1 axis (a constant offset that does not affect any joint-space result). All kinematic code takes the values from one parameter file.
+\begin{table}[H]\centering\small
+\begin{tabular}{@{}llcl@{}}
+\toprule
+\textbf{Symbol} & \textbf{Meaning} & \textbf{Value [mm]} & \textbf{Status}\\
+\midrule
+$d_1$ & Base frame $\{0\}$ to J2 axis (height) & 330 & datasheet (457 above mounting surface)\\
+$a_1$ & J1 axis to J2 axis (horizontal offset) & 50 & datasheet\\
+$a_2$ & Upper arm (J2 to J3 axis) & 440 & datasheet\\
+$a_3$ & Elbow offset (J3 axis to forearm axis) & 35 & datasheet\\
+$d_4$ & Forearm (to wrist centre) & 420 & datasheet\\
+$d_5$ & Wrist offset J5 & 0 & spherical wrist\\
+$d_6$ & Wrist centre to flange face & 80 & datasheet\\
+\bottomrule
+\end{tabular}
+\caption{Link geometry parameters.}\label{tab:geo}
+\end{table}
+
+\subsection{Nomenclature (all variables used in this document)}
+\begin{table}[H]\centering\small
+\begin{tabular}{@{}p{3.3cm}p{12cm}@{}}
+\toprule
+\textbf{Symbol} & \textbf{Meaning}\\
+\midrule
+$\{A\},\{B\},\{W\}$ & Coordinate frames (world $\{W\}$, base $\{0\}$, link $\{i\}$, flange $\{6\}$, tool $\{T\}$)\\
+$\pre{A}{\vc p}\in\R^3$ & Position vector expressed in frame $\{A\}$\\
+$\pre{A}{\vc P}_{B\,org}$ & Origin of $\{B\}$ expressed in $\{A\}$\\
+$\rot{A}{B}\in SO(3)$ & Rotation matrix describing $\{B\}$ relative to $\{A\}$\\
+$\tr{A}{B}\in SE(3)$ & Homogeneous transform ($4\times4$) from $\{B\}$ to $\{A\}$\\
+$\hat{\vc X},\hat{\vc Y},\hat{\vc Z}$ & Unit axes of a frame\\
+$\rho,\varphi,z$ & Cylindrical coordinates; $r,\theta,\varphi$ spherical coordinates\\
+$\alpha,\beta,\gamma$ & Euler / fixed angles (rotations about $Z$, $Y$, $X$ respectively)\\
+$W,P,R$ & FANUC orientation angles (about fixed $X,Y,Z$)\\
+$\hat{\vc k}=[k_x,k_y,k_z]^T$, $\theta$ & Rotation axis (unit) and angle\\
+$\vc q=[q_1\ldots q_6]^T$ & Joint variables of the model [rad]\\
+$\theta_i,d_i,a_i,\alpha_i$ & Standard DH parameters of link $i$\\
+$\alpha_{i-1},a_{i-1},\theta_i,d_i$ & Modified (Craig) DH parameters\\
+$\mathbf{A}_i$ & Single-link transform $\tr{i-1}{i}$\\
+$c_i,s_i,c_{ij}$ & $\cos q_i,\ \sin q_i,\ \cos(q_i+q_j)$\\
+$\vc p_w$ & Wrist centre (origin of $\{4\}$ and $\{5\}$)\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+% =====================================================================
+\section{Descriptions: Positions, Orientations, Frames}\label{sec:descriptions}
+% =====================================================================
+\subsection{Position}
+Once a Cartesian universe frame $\{A\}$ is fixed, any point $P$ is located by a $3\times1$ \emph{position vector}
+\begin{equation}
+\pre{A}{\vc p}=\begin{bmatrix}p_x\\p_y\\p_z\end{bmatrix}.
+\end{equation}
+The leading superscript names the reference frame; a vector without it is meaningless. For the CR-7\textit{i}A/L positions are in millimetres.
+
+\subsection{Orientation}
+To describe the orientation of a body, attach a frame $\{B\}$ to it. The unit vectors of $\{B\}$ written in $\{A\}$ form the \emph{rotation matrix}
+\begin{equation}
+\rot{A}{B}=\begin{bmatrix}\pre{A}{\hat{\vc X}}_B & \pre{A}{\hat{\vc Y}}_B & \pre{A}{\hat{\vc Z}}_B\end{bmatrix}
+=\begin{bmatrix} r_{11}&r_{12}&r_{13}\\ r_{21}&r_{22}&r_{23}\\ r_{31}&r_{32}&r_{33}\end{bmatrix}.
+\end{equation}
+Equivalently, the rows of $\rot{A}{B}$ are the axes of $\{A\}$ written in $\{B\}$, hence $\rot{B}{A}=\rot{A}{B}^{T}=\rot{A}{B}^{-1}$.
+
+\subsection{Frames}
+A \emph{frame} combines both descriptions: $\{B\}=\{\rot{A}{B},\ \pre{A}{\vc P}_{B\,org}\}$, where $\pre{A}{\vc P}_{B\,org}$ is the origin of $\{B\}$ seen from $\{A\}$ (Figure~\ref{fig:frames}). A frame has six degrees of freedom (three position, three orientation), which is exactly the dimension of the task space of a 6-axis arm.
+
+\begin{figure}[H]\centering
+\includegraphics[width=0.58\textwidth]{figs/f1_frames.pdf}
+\caption{Frames $\{A\}$ and $\{B\}$, the origin vector $\pre{A}{\vc P}_{B\,org}$, and a point $P$ described as $\pre{A}{\vc p}$ and $\pre{B}{\vc p}$.}\label{fig:frames}
+\end{figure}
+
+\subsection{Frames used on the CR-7\textit{i}A/L and its controller}
+\begin{table}[H]\centering\small
+\begin{tabular}{@{}lp{4.3cm}p{7.3cm}@{}}
+\toprule
+\textbf{Frame} & \textbf{Name in this project} & \textbf{Description}\\
+\midrule
+$\{W\}$ & World / base & Fixed frame at the robot base; origin on the J1 axis at the mounting surface, $Z$ up for floor mounting.\\
+$\{U\}$ & User frame (UFRAME) & Workpiece/fixture frame taught on the controller, relative to $\{W\}$.\\
+$\{0\}$ & DH base frame & Coincides with $\{W\}$ (Section~\ref{sec:fk}), $z_0$ along J1.\\
+$\{i\}$ & Link frames, $i=1..5$ & DH frames, $z$ along an axis of motion.\\
+$\{6\}$ & Flange (mechanical interface) & Frame at the wrist flange; $z_6$ is the tool axis.\\
+$\{T\}$ & Tool frame / TCP (UTOOL) & Tool centre point taught relative to $\{6\}$.\\
+\bottomrule
+\end{tabular}
+\caption{Frame hierarchy.}
+\end{table}
+The pose of the tool in the world frame is the chain
+\begin{equation}
+\tr{W}{T}=\tr{W}{0}\;\tr{0}{6}(\vc q)\;\tr{6}{T},
+\end{equation}
+where $\tr{W}{0}$ and $\tr{6}{T}$ are constant, and $\tr{0}{6}(\vc q)$ is the forward kinematics of Section~\ref{sec:fk}. A workpiece pose measured in the user frame is mapped to the world by $\tr{W}{O}=\tr{W}{U}\tr{U}{O}$. The FANUC teach pendant reports Cartesian poses as $(X,Y,Z,W,P,R)$ plus a configuration string; the angles $W,P,R$ are defined in Section~\ref{sec:orientation}.
+
+% =====================================================================
+\section{Representation of Position}\label{sec:position}
+% =====================================================================
+\subsection{Cartesian coordinates}
+$\pre{A}{\vc p}=[x,y,z]^T$; this is the form used by the robot controller and by the DH transforms.
+
+\subsection{Cylindrical coordinates}
+\begin{align}
+\rho&=\sqrt{x^2+y^2}, & \varphi&=\operatorname{atan2}(y,x), & z&=z,\\
+x&=\rho\cos\varphi, & y&=\rho\sin\varphi, & z&=z.
+\end{align}
+This is the natural description of the CR-7\textit{i}A/L: because every link offset lies in one vertical plane containing the J1 axis, the azimuth of the wrist centre equals the base joint, $\varphi_w=q_1$, and only $(\rho_w,z_w)$ depend on J2 and J3 (Section~\ref{sec:fkeq}).
+
+\subsection{Spherical coordinates}
+With $\theta$ the polar angle from $+Z$ and $\varphi$ the azimuth,
+\begin{align}
+r&=\sqrt{x^2+y^2+z^2}, & \theta&=\arccos(z/r), & \varphi&=\operatorname{atan2}(y,x),\\
+x&=r\sin\theta\cos\varphi, & y&=r\sin\theta\sin\varphi, & z&=r\cos\theta.
+\end{align}
+The reach constraint of the robot is expressed simply as $r\le r_{max}$ for the wrist centre relative to the J2 axis.
+
+\begin{figure}[H]\centering
+\includegraphics[width=0.85\textwidth]{figs/f2_coords.pdf}
+\caption{Cylindrical and spherical representations of a point.}
+\end{figure}
+
+\subsection{Homogeneous coordinates}
+To combine rotation and translation in one matrix product, a point is augmented with a unit fourth component:
+\begin{equation}
+\bar{\vc p}=\begin{bmatrix}\vc p\\1\end{bmatrix}\in\R^4 .
+\end{equation}
+Free vectors (directions) use a zero fourth component so that translation does not affect them.
+
+\subsection{Joint-space representation}
+A configuration of the arm is also described by $\vc q=[q_1,\dots,q_6]^T$. Joint space and Cartesian space are related by forward kinematics $\vc x=f(\vc q)$ (Section~\ref{sec:fk}); the inverse is multivalued (up to eight solutions for this wrist geometry), which is why FANUC adds a configuration string (flip/non-flip, up/down, front/back) to a Cartesian point.
+
+% =====================================================================
+\section{Operators: Translation, Rotation, Transformation}\label{sec:operators}
+% =====================================================================
+The same matrices that \emph{map} coordinates between frames can also \emph{operate} on a vector to move it within one frame.
+
+\subsection{Translation}
+\paragraph{Mapping.} If $\pre{A}{\vc P}_{B\,org}$ is the origin offset of $\{B\}$ (no rotation), then $\pre{A}{\vc p}=\pre{B}{\vc p}+\pre{A}{\vc P}_{B\,org}$.
+
+\paragraph{Operator.} Translating a vector by $\vc Q$:
+\begin{equation}
+\pre{A}{\vc p}_2=D_Q(q)\,\pre{A}{\vc p}_1,\qquad
+D_Q(q)=\begin{bmatrix}I_3&q\,\hat{\vc Q}\\ \vc 0^T&1\end{bmatrix},\quad q=\|\vc Q\|.
+\end{equation}
+
+\subsection{Rotation}
+\paragraph{Mapping.} $\pre{A}{\vc p}=\rot{A}{B}\,\pre{B}{\vc p}$.
+
+\paragraph{Operator.} Rotating a vector about the unit axis $\hat{\vc K}$ by $\theta$ (right-hand rule): $\vc p_2=R_K(\theta)\vc p_1$ (Figure~\ref{fig:opmap}). For the principal axes,
+\begin{equation}
+\Rx(\theta)=\begin{bmatrix}1&0&0\\0&c\theta&-s\theta\\0&s\theta&c\theta\end{bmatrix},\;
+\Ry(\theta)=\begin{bmatrix}c\theta&0&s\theta\\0&1&0\\-s\theta&0&c\theta\end{bmatrix},\;
+\Rz(\theta)=\begin{bmatrix}c\theta&-s\theta&0\\s\theta&c\theta&0\\0&0&1\end{bmatrix}.
+\end{equation}
+For an arbitrary unit axis $\hat{\vc k}=[k_x,k_y,k_z]^T$ (Rodrigues' formula), with $v\theta=1-\cos\theta$ and $[\hat{\vc k}]_\times$ the skew-symmetric matrix of $\hat{\vc k}$,
+\begin{equation}
+R_K(\theta)=I+\sin\theta\,[\hat{\vc k}]_\times+(1-\cos\theta)[\hat{\vc k}]_\times^{2}
+=\begin{bmatrix}
+k_x^2v\theta+c\theta & k_xk_yv\theta-k_zs\theta & k_xk_zv\theta+k_ys\theta\\
+k_xk_yv\theta+k_zs\theta & k_y^2v\theta+c\theta & k_yk_zv\theta-k_xs\theta\\
+k_xk_zv\theta-k_ys\theta & k_yk_zv\theta+k_xs\theta & k_z^2v\theta+c\theta
+\end{bmatrix},
+\end{equation}
+\begin{equation}
+[\hat{\vc k}]_\times=\begin{bmatrix}0&-k_z&k_y\\k_z&0&-k_x\\-k_y&k_x&0\end{bmatrix}.
+\end{equation}
+
+\begin{figure}[H]\centering
+\includegraphics[width=0.85\textwidth]{figs/f3_operator_mapping.pdf}
+\caption{Rotation as an operator (the vector moves) versus as a mapping (the point stays, the frame turns).}\label{fig:opmap}
+\end{figure}
+
+\subsection{Transformation}
+A general rigid motion combines a rotation and a translation. As a mapping,
+\begin{equation}
+\pre{A}{\vc p}=\rot{A}{B}\pre{B}{\vc p}+\pre{A}{\vc P}_{B\,org}
+\quad\Longleftrightarrow\quad
+\begin{bmatrix}\pre{A}{\vc p}\\1\end{bmatrix}=\underbrace{\begin{bmatrix}\rot{A}{B}&\pre{A}{\vc P}_{B\,org}\\\vc 0^T&1\end{bmatrix}}_{\tr{A}{B}}\begin{bmatrix}\pre{B}{\vc p}\\1\end{bmatrix}.
+\end{equation}
+As an operator, $\bar{\vc p}_2=T\,\bar{\vc p}_1$ with the same matrix form (rotate first, then translate).
+
+\paragraph{Inverse.} Using $R^{-1}=R^T$,
+\begin{equation}
+\tr{B}{A}=\tr{A}{B}^{-1}=\begin{bmatrix}\rot{A}{B}^{T}&-\rot{A}{B}^{T}\pre{A}{\vc P}_{B\,org}\\\vc 0^T&1\end{bmatrix}.
+\end{equation}
+
+\paragraph{Composition.} For frames $\{A\},\{B\},\{C\}$,
+\begin{equation}
+\tr{A}{C}=\tr{A}{B}\tr{B}{C}=\begin{bmatrix}\rot{A}{B}\rot{B}{C}&\rot{A}{B}\pre{B}{\vc P}_{C\,org}+\pre{A}{\vc P}_{B\,org}\\\vc 0^T&1\end{bmatrix}.
+\end{equation}
+Matrix multiplication is not commutative: \emph{moving about the current (moving) frame} post-multiplies, \emph{moving about the fixed frame} pre-multiplies. This is the rule that makes the product of link transforms in Section~\ref{sec:fk} work.
+
+\paragraph{Transform equation (loop closure).} If the same frame $\{T\}$ is reached by two paths, then
+$\tr{W}{T}=\tr{W}{0}\tr{0}{6}\tr{6}{T}=\tr{W}{U}\tr{U}{O}\tr{O}{T}$, which is the basis for calibrating $\tr{6}{T}$ and $\tr{W}{U}$.
+
+% =====================================================================
+\section{Representation of Orientation}\label{sec:orientation}
+% =====================================================================
+The representations below and their conversions follow the standard treatments in \cite{craig2018,corke2023matlab,siciliano2025}.
+\subsection{Rotation matrix}
+A rotation matrix has nine entries but only three independent parameters: its columns are orthonormal, so
+\begin{equation}
+R^{T}R=I_3,\qquad \det R=+1,\qquad R\in SO(3).
+\end{equation}
+Rotations compose by multiplication and are not commutative. Rotation matrices are singularity-free but redundant (nine numbers for three degrees of freedom), so numerical drift must be corrected by re-orthonormalisation.
+
+\subsection{Fixed angles X--Y--Z (roll--pitch--yaw) and Euler angles Z--Y--X}
+Rotate about fixed $X_A$ by $\gamma$, then fixed $Y_A$ by $\beta$, then fixed $Z_A$ by $\alpha$. The result is
+\begin{equation}
+\rot{A}{B}=\Rz(\alpha)\Ry(\beta)\Rx(\gamma)=
+\begin{bmatrix}
+c\alpha c\beta & c\alpha s\beta s\gamma-s\alpha c\gamma & c\alpha s\beta c\gamma+s\alpha s\gamma\\
+s\alpha c\beta & s\alpha s\beta s\gamma+c\alpha c\gamma & s\alpha s\beta c\gamma-c\alpha s\gamma\\
+-s\beta & c\beta s\gamma & c\beta c\gamma
+\end{bmatrix}.
+\end{equation}
+The same matrix arises from the Euler sequence Z--Y$'$--X$''$ (rotations about the \emph{moving} axes in the order $\alpha,\beta,\gamma$): three rotations about fixed axes in one order equal three rotations about moving axes in the reverse order (Figure~\ref{fig:euler}).
+
+\paragraph{Extraction.} For $\cos\beta\neq0$,
+\begin{equation}
+\beta=\operatorname{atan2}\!\bigl(-r_{31},\sqrt{r_{11}^2+r_{21}^2}\bigr),\quad
+\alpha=\operatorname{atan2}\!\Bigl(\tfrac{r_{21}}{c\beta},\tfrac{r_{11}}{c\beta}\Bigr),\quad
+\gamma=\operatorname{atan2}\!\Bigl(\tfrac{r_{32}}{c\beta},\tfrac{r_{33}}{c\beta}\Bigr).
+\end{equation}
+At $\beta=\pm90\deg$ (gimbal lock) only $\alpha\mp\gamma$ is determined; by convention $\alpha=0$ and $\gamma=\pm\operatorname{atan2}(r_{12},r_{22})$.
+
+\begin{figure}[H]\centering
+\includegraphics[width=0.95\textwidth]{figs/f4_euler_zyx.pdf}
+\caption{Successive rotations $\Rz(\alpha)$, $\Ry(\beta)$, $\Rx(\gamma)$ about moving axes (thin: reference frame; thick: current frame).}\label{fig:euler}
+\end{figure}
+
+\subsection{FANUC $W$--$P$--$R$ angles}
+FANUC Cartesian poses use $W,P,R$ with the convention of rotating about the fixed $X$, $Y$, $Z$ axes, i.e.
+\begin{equation}
+\rot{W}{T}=\Rz(R)\,\Ry(P)\,\Rx(W),
+\end{equation}
+which is the fixed-angle form above with $(\alpha,\beta,\gamma)=(R,P,W)$. Hence $P=\operatorname{atan2}\!\bigl(-r_{31},\sqrt{r_{11}^2+r_{21}^2}\bigr)$, and the representation is singular at $P=\pm90\deg$.
+
+\subsection{Euler angles Z--Y--Z}\label{sec:zyz}
+\begin{equation}
+\rot{A}{B}=\Rz(\alpha)\Ry(\beta)\Rz(\gamma)=
+\begin{bmatrix}
+c\alpha c\beta c\gamma-s\alpha s\gamma & -c\alpha c\beta s\gamma-s\alpha c\gamma & c\alpha s\beta\\
+s\alpha c\beta c\gamma+c\alpha s\gamma & -s\alpha c\beta s\gamma+c\alpha c\gamma & s\alpha s\beta\\
+-s\beta c\gamma & s\beta s\gamma & c\beta
+\end{bmatrix},
+\end{equation}
+\begin{equation}
+\beta=\operatorname{atan2}\!\bigl(\sqrt{r_{31}^2+r_{32}^2},\,r_{33}\bigr),\quad
+\alpha=\operatorname{atan2}\!\Bigl(\tfrac{r_{23}}{s\beta},\tfrac{r_{13}}{s\beta}\Bigr),\quad
+\gamma=\operatorname{atan2}\!\Bigl(\tfrac{r_{32}}{s\beta},\tfrac{-r_{31}}{s\beta}\Bigr),
+\end{equation}
+singular at $\beta=0,\pi$.
+
+\subsection{Axis--angle (equivalent angle-axis)}
+Any orientation is a single rotation $\theta\in[0,\pi]$ about a unit axis $\hat{\vc k}$, with $R=R_K(\theta)$ from Rodrigues' formula. Extraction, for $\sin\theta\ne0$:
+\begin{equation}
+\theta=\arccos\!\Bigl(\tfrac{\operatorname{tr}R-1}{2}\Bigr),\qquad
+\hat{\vc k}=\frac{1}{2\sin\theta}\begin{bmatrix}r_{32}-r_{23}\\r_{13}-r_{31}\\r_{21}-r_{12}\end{bmatrix}.
+\end{equation}
+The representation is ill-conditioned near $\theta=0$ (axis undefined) and $\theta=\pi$ (axis sign ambiguous). The product $\theta\hat{\vc k}$ is the rotation vector.
+
+\subsection{Unit quaternions}
+A unit quaternion $\vc q=[w,\;x,\;y,\;z]^T=[\cos\tfrac{\theta}{2},\ \hat{\vc k}\sin\tfrac{\theta}{2}]^T$, $\|\vc q\|=1$, represents an orientation without singularities ($\vc q$ and $-\vc q$ are the same rotation).
+\begin{equation}
+R(\vc q)=\begin{bmatrix}
+1-2(y^2+z^2)&2(xy-wz)&2(xz+wy)\\
+2(xy+wz)&1-2(x^2+z^2)&2(yz-wx)\\
+2(xz-wy)&2(yz+wx)&1-2(x^2+y^2)
+\end{bmatrix}.
+\end{equation}
+From $R$ (when $w\neq 0$):
+\begin{equation}
+w=\tfrac12\sqrt{1+\operatorname{tr}R},\quad
+x=\frac{r_{32}-r_{23}}{4w},\quad y=\frac{r_{13}-r_{31}}{4w},\quad z=\frac{r_{21}-r_{12}}{4w}.
+\end{equation}
+Composition follows the Hamilton product, $\vc q_1\otimes\vc q_2$, corresponding to $R_1R_2$.
+
+\subsection{Comparison}
+\begin{table}[H]\centering\small
+\begin{tabular}{@{}p{3.3cm}p{1.8cm}p{3.0cm}p{2.0cm}p{4.2cm}@{}}
+\toprule
+\textbf{Representation} & \textbf{Numbers} & \textbf{Singularities} & \textbf{Composition} & \textbf{Typical use}\\
+\midrule
+Rotation matrix & 9 & none & product & Kinematics, DH chains\\
+Fixed angles / Euler (3) & 3 & yes (gimbal lock) & via matrix & Pendant display, programming\\
+Axis--angle & 4 (3 as vector) & at $\theta=0,\pi$ & via matrix & Interpretation, screw motions\\
+Unit quaternion & 4 & none (double cover) & product & Interpolation, simulation\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Numerical test of the analysis}\label{sec:orienttest}
+For the joint vector $\vc q=[30,20,-40,10,50,-15]^T\,\deg$ the flange orientation (Section~\ref{sec:fknum}) is
+\[
+\rot{0}{6}=\begin{bmatrix}0.3342&0.6526&0.6800\\0.3628&-0.7550&0.5462\\0.8699&0.0642&-0.4891\end{bmatrix}.
+\]
+Its representations (reproduced by the MATLAB scripts):
+\begin{itemize}
+\item $(W,P,R)=(172.53,\,-60.45,\,47.35)\deg$ using $\Rz(R)\Ry(P)\Rx(W)$.
+\item Z--Y--Z Euler angles: $(38.77,\,119.28,\,175.78)\deg$.
+\item Axis--angle: $\theta=162.73\deg$, $\hat{\vc k}=[-0.8121,\,-0.3198,\,-0.4882]^T$.
+\item Quaternion: $[0.1501,\,-0.8029,\,-0.3162,\,-0.4826]^T$.
+\end{itemize}
+\textbf{Observation:} the DH zero pose has $R_{06}=\begin{bsmallmatrix}0&0&1\\0&-1&0\\1&0&0\end{bsmallmatrix}$, so $r_{31}=1$ and $P=-90\deg$: the model's zero pose lies exactly on the $W$--$P$--$R$ singularity (and also on a wrist singularity, $q_5=0$).
+
+% =====================================================================
+\section{Forward (Direct) Kinematics: the Denavit--Hartenberg Approach}\label{sec:fk}
+% =====================================================================
+\subsection{Problem statement}
+Given the joint vector $\vc q$, find the pose of the flange: $\tr{0}{6}(\vc q)\in SE(3)$. For a serial chain, the pose is the ordered product of one transform per link,
+\begin{equation}
+\tr{0}{6}=\mathbf{A}_1(q_1)\,\mathbf{A}_2(q_2)\cdots\mathbf{A}_6(q_6),\qquad \mathbf{A}_i=\tr{i-1}{i}.
+\end{equation}
+The DH approach attaches a frame to each link by fixed rules so that each $\mathbf{A}_i$ depends on only four numbers, one of which is the joint variable\cite{craig2018,siciliano2025}.
+
+\subsection{Standard Denavit--Hartenberg method}
+\paragraph{Frame assignment rules.}
+(1)~$z_{i-1}$ is the axis of joint $i$. (2)~$x_i$ is the common normal of $z_{i-1}$ and $z_i$ pointing from $z_{i-1}$ to $z_i$ (if the axes intersect, $x_i=z_{i-1}\times z_i$; if parallel, the choice is free). (3)~$O_i$ is where $x_i$ meets $z_i$. (4)~$y_i=z_i\times x_i$. Hence frame $\{i\}$ is attached to the \emph{distal} end of link $i$ (joint $i+1$ axis).
+\paragraph{Parameters.}
+$\theta_i$: angle from $x_{i-1}$ to $x_i$ about $z_{i-1}$; \; $d_i$: distance from $O_{i-1}$ to the foot of the common normal along $z_{i-1}$; \; $a_i$: distance along $x_i$ from that foot to $O_i$; \; $\alpha_i$: angle from $z_{i-1}$ to $z_i$ about $x_i$.
+\begin{equation}
+\mathbf{A}_i=\Rz(\theta_i)\,T_z(d_i)\,T_x(a_i)\,\Rx(\alpha_i)=
+\begin{bmatrix}
+c\theta_i&-s\theta_i c\alpha_i&s\theta_i s\alpha_i&a_i c\theta_i\\
+s\theta_i&c\theta_i c\alpha_i&-c\theta_i s\alpha_i&a_i s\theta_i\\
+0&s\alpha_i&c\alpha_i&d_i\\
+0&0&0&1
+\end{bmatrix}.\label{eq:std}
+\end{equation}
+\begin{figure}[H]\centering
+\includegraphics[width=0.55\textwidth]{figs/f5_dh_std.pdf}
+\caption{Standard DH parameters $(\theta_i,d_i,a_i,\alpha_i)$ between frames $\{i-1\}$ and $\{i\}$.}
+\end{figure}
+
+\subsection{Modified (Craig) Denavit--Hartenberg method}
+\paragraph{Frame assignment rules.}
+(1)~$z_i$ is the axis of joint $i$ (so frame $\{i\}$ is attached to the \emph{proximal} end of link $i$ and rotates with joint $i$). (2)~$x_{i}$ is along the common normal of $z_i$ and $z_{i+1}$, directed from $z_i$ to $z_{i+1}$. (3)~$O_i$ lies on the axis $z_i$ at the intersection with that normal. (4)~$y_i=z_i\times x_i$.
+\paragraph{Parameters.}
+$a_{i-1}$: distance from $z_{i-1}$ to $z_i$ along $x_{i-1}$; \; $\alpha_{i-1}$: angle from $z_{i-1}$ to $z_i$ about $x_{i-1}$; \; $d_i$: distance from $x_{i-1}$ to $x_i$ along $z_i$; \; $\theta_i$: angle from $x_{i-1}$ to $x_i$ about $z_i$.
+\begin{equation}
+\mathbf{A}_i=\Rx(\alpha_{i-1})\,T_x(a_{i-1})\,\Rz(\theta_i)\,T_z(d_i)=
+\begin{bmatrix}
+c\theta_i&-s\theta_i&0&a_{i-1}\\
+s\theta_i c\alpha_{i-1}&c\theta_i c\alpha_{i-1}&-s\alpha_{i-1}&-s\alpha_{i-1}d_i\\
+s\theta_i s\alpha_{i-1}&c\theta_i s\alpha_{i-1}&c\alpha_{i-1}&c\alpha_{i-1}d_i\\
+0&0&0&1
+\end{bmatrix}.\label{eq:mod}
+\end{equation}
+\begin{figure}[H]\centering
+\includegraphics[width=0.55\textwidth]{figs/f5_dh_mod.pdf}
+\caption{Modified DH parameters $(\alpha_{i-1},a_{i-1},\theta_i,d_i)$.}
+\end{figure}
+
+\subsection{Differences between the two conventions}
+\begin{table}[H]\centering\small
+\begin{tabular}{@{}p{3.6cm}p{5.8cm}p{5.8cm}@{}}
+\toprule
+ & \textbf{Standard (Paul, Spong, Siciliano)} & \textbf{Modified (Craig)}\\
+\midrule
+Joint axis & $z_{i-1}$ is axis of joint $i$ & $z_i$ is axis of joint $i$\\
+Parameter order & $\theta_i,d_i,a_i,\alpha_i$ & $\alpha_{i-1},a_{i-1},\theta_i,d_i$\\
+Transform & $\Rz\,T_z\,T_x\,\Rx$ & $\Rx\,T_x\,\Rz\,T_z$\\
+Link length / twist & $a_i,\alpha_i$ belong to link $i$ & $a_{i-1},\alpha_{i-1}$ belong to link $i-1$\\
+Typical use & Textbooks, many toolboxes & Craig, dynamics formulations, Robotics Toolbox ``mdh''\\
+\bottomrule
+\end{tabular}
+\end{table}
+Both describe the same physical robot; with consistent frame placement the product $\tr{0}{6}$ is identical.
+
+\subsection{DH parameters of the CR-7\textit{i}A/L}
+\paragraph{Frame layout.} $\{0\}$: on the J1 axis at the mounting surface, $z_0$ up, $x_0$ forward. $z_1\parallel z_2$ are horizontal (J2, J3), $z_3$ is the forearm axis (J4), $z_4$ is the wrist pitch axis (J5), $z_5=z_6$ is the tool axis (J6). The axes of J4, J5, J6 intersect in one point, so the wrist is spherical, $\vc p_w=O_4=O_5$ (Figure~\ref{fig:frames3d}). The model's joint angles $q_i$ are zero in the pose of Figure~\ref{fig:side} (upper arm vertical, forearm horizontal forward); the only constant offset is $-90\deg$ on joint~2.
+
+\begin{table}[H]\centering\small
+\begin{tabular}{@{}ccccc@{}}
+\toprule
+$i$ & $\theta_i$ & $d_i$ [mm] & $a_i$ [mm] & $\alpha_i$\\
+\midrule
+1 & $q_1$ & $d_1=330$ & $a_1=50$ & $-90\deg$\\
+2 & $q_2-90\deg$ & 0 & $a_2=440$ & $0$\\
+3 & $q_3$ & 0 & $a_3=35$ & $-90\deg$\\
+4 & $q_4$ & $d_4=420$ & 0 & $+90\deg$\\
+5 & $q_5$ & 0 & 0 & $-90\deg$\\
+6 & $q_6$ & $d_6=80$ & 0 & $0$\\
+\bottomrule
+\end{tabular}
+\caption{Standard DH table of the CR-7\textit{i}A/L (values per Table~\ref{tab:geo}; all joints revolute).}\label{tab:dh}
+\end{table}
+\begin{table}[H]\centering\small
+\begin{tabular}{@{}ccccc@{}}
+\toprule
+$i$ & $\alpha_{i-1}$ & $a_{i-1}$ [mm] & $\theta_i$ & $d_i$ [mm]\\
+\midrule
+1 & $0$ & $0$ & $q_1$ & $d_1=330$\\
+2 & $-90\deg$ & $a_1=50$ & $q_2-90\deg$ & 0\\
+3 & $0$ & $a_2=440$ & $q_3$ & 0\\
+4 & $-90\deg$ & $a_3=35$ & $q_4$ & $d_4=420$\\
+5 & $+90\deg$ & 0 & $q_5$ & 0\\
+6 & $-90\deg$ & 0 & $q_6$ & $d_6=80$\\
+\bottomrule
+\end{tabular}
+\caption{Modified (Craig) DH table of the CR-7\textit{i}A/L.}\label{tab:dhmod}
+\end{table}
+
+\paragraph{Sign and offset mapping to the controller.} In this model a positive $q_2$ tilts the upper arm forward and a positive $q_3$ tilts the forearm downward. The controller's joint display (J1--J6) may differ by a sign $s_i$ and a constant offset $c_i$ (FANUC defines J3 relative to the horizontal rather than to the upper arm, so a $J_2$-dependent term may appear): $q_i=s_i J_i+c_i$.
+
+\begin{figure}[H]\centering
+\includegraphics[width=0.49\textwidth]{figs/f7_frames_zero.pdf}\hfill
+\includegraphics[width=0.49\textwidth]{figs/f8_frames_pose.pdf}
+\caption{DH frames $\{0\}$--$\{6\}$ of the model: zero pose (left) and $\vc q=[30,20,-40,10,50,-15]^T\deg$ (right). Axes: $x$ red, $y$ green, $z$ blue.}\label{fig:frames3d}
+\end{figure}
+
+\subsection{Forward kinematics equations}\label{sec:fkeq}
+\paragraph{Full transform.} With $\mathbf{A}_i$ from \eqref{eq:std} (or equivalently \eqref{eq:mod}) and Tables~\ref{tab:dh} and~\ref{tab:dhmod},
+\begin{equation}
+\tr{0}{6}=\mathbf{A}_1\cdots\mathbf{A}_6=\begin{bmatrix}n_x&s_x&a_x&p_x\\n_y&s_y&a_y&p_y\\n_z&s_z&a_z&p_z\\0&0&0&1\end{bmatrix}
+=\begin{bmatrix}\rot{0}{6}&\vc p\\\vc 0^T&1\end{bmatrix},
+\end{equation}
+where $\vc n,\vc s,\vc a$ are the normal, sliding and approach vectors of the flange ($\vc a=\hat{\vc Z}_6$ is the tool axis).
+
+\paragraph{Orientation in closed form.} Collecting the rotation parts of the six transforms and using $q_{23}=q_2+q_3$,
+\begin{equation}
+\rot{0}{6}=\Rz(q_1)\,\Rx(-90\deg)\,\Rz(q_{23}-90\deg)\,\Rx(-90\deg)\;\Rz(q_4)\,\Rx(90\deg)\,\Rz(q_5)\,\Rx(-90\deg)\,\Rz(q_6).
+\end{equation}
+
+\paragraph{Wrist centre in closed form.} Because J2 and J3 are parallel and all offsets lie in the plane of J1, the wrist centre satisfies
+\begin{align}
+\rho_w&=a_1+a_2\sin q_2+a_3\sin q_{23}+d_4\cos q_{23},\\
+z_w&=d_1+a_2\cos q_2+a_3\cos q_{23}-d_4\sin q_{23},\\
+\vc p_w&=\begin{bmatrix}\rho_w\cos q_1\\ \rho_w\sin q_1\\ z_w\end{bmatrix},\qquad
+\vc p=\vc p_w+d_6\,\vc a .
+\end{align}
+(The last relation holds because $d_5=a_4=a_5=0$.) These three expressions were checked against the numerical DH product for 200 random joint vectors with a maximum deviation below $10^{-12}$ mm.
+
+\paragraph{Tool and world frames.} Including the base mounting $\tr{W}{0}$ and the tool offset $\tr{6}{T}$: $\tr{W}{T}=\tr{W}{0}\tr{0}{6}(\vc q)\tr{6}{T}$.
+
+\subsection{Numerical verification}\label{sec:fknum}
+\begin{table}[H]\centering\small
+\begin{tabular}{@{}p{3.9cm}p{6.0cm}p{5.2cm}@{}}
+\toprule
+\textbf{Pose} & \textbf{Position $\vc p$ of $\tr{0}{6}$ [mm]} & \textbf{Check}\\
+\midrule
+$\vc q=\vc 0$ & $[550,\ 0,\ 805]^T$; $\rot{0}{6}$ rows: $(0,0,1)$, $(0,-1,0)$, $(1,0,0)$ & $x=a_1+d_4+d_6$, $z=d_1+a_2+a_3$\\
+$\vc q=[0,90,-90,0,0,0]^T\deg$ & $\vc p=[990,\ 0,\ 365]^T$; $\vc p_w=[910,\ 0,\ 365]^T$ & $a_1+a_2+d_4=910$ (arm stretched)\\
+$\vc q=[30,20,-40,10,50,-15]^T\deg$ & $[559.46,\ 335.29,\ 880.88]^T$ & standard $=$ modified (max.\ difference $0$)\\
+\bottomrule
+\end{tabular}
+\caption{Reference values for validating the MATLAB implementation.}
+\end{table}
+

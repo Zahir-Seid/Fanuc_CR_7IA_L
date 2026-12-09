@@ -1,0 +1,18 @@
+% =====================================================================
+\section*{Appendix C: MATLAB scripts delivered with Parts 3 and 4}
+% =====================================================================
+All scripts are toolbox-free (base MATLAB, R2016b or later). The dynamics and control material lives in \texttt{CR7Dynamics.m}, the sixth file of the package (Appendix~A), so no legacy file is needed to reproduce these parts. The driver \texttt{run\_manuscript.m} prints the Section~10 checks; \texttt{CR7Dynamics.demoControl} runs the full $3\times3$ controller study of Section~11, which takes a few minutes. The old single-purpose scripts are superseded by these files and are not included in this package.
+\begin{table}[H]\centering\small
+\begin{tabular}{@{}p{6.2cm}p{9.0cm}@{}}
+\toprule
+\textbf{Method} & \textbf{Purpose}\\
+\midrule
+\texttt{params}, \texttt{frames} & CAD masses, centres of mass and inertia tensors in the DH frames, with payload and mass-scale options; link rotations and origins\\
+\texttt{MG}, \texttt{coriolis} & Inertia matrix $M(\vc q)$ and gravity vector $\vc g(\vc q)$; Christoffel matrix $C(\vc q,\qd)$ and the derivatives $\partial M/\partial q_k$\\
+\texttt{inverse}, \texttt{rne} & Euler--Lagrange torque $M\ddot{\vc q}+C\qd+\vc g$ and recursive Newton--Euler torque\\
+\texttt{forward}, \texttt{potential}, \texttt{energy} & $\ddot{\vc q}=M^{-1}(\vc\tau-C\qd-\vc g)$ integrated with \texttt{ode45}; potential and total energy\\
+\texttt{gains}, \texttt{ctrlPID}, \texttt{ctrlPDGravity}, \texttt{ctrlComputedTorque}, \texttt{ctrlRef} & Gain design from $\operatorname{diag}M(\vc q_A)$, the three joint controllers and the quintic reference\\
+\texttt{simControl}, \texttt{demoControl} & Sampled closed-loop simulation (ZOH, RK4 plant) and the $3\times3$ scenario study with plots\\
+\bottomrule
+\end{tabular}
+\end{table}
