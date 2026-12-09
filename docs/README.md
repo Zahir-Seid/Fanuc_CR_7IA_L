@@ -9,7 +9,7 @@ data, conventions, decisions and current status. Then use the
 | --- | --- |
 | [`GUIDE.md`](GUIDE.md) | Project guide: model data, conventions, status, next steps |
 | [`project/`](project/) | Overview, requirements, architecture, and design decisions (ADRs) |
-| [`robotics/`](robotics/) | ROS 2, URDF, frames, MoveIt 2, Gazebo and validation notes |
+| [`robotics/`](robotics/) | ROS 2, URDF, frames, MoveIt 2, Gazebo, PCB sorting pipeline and validation notes |
 | [`coursework/`](coursework/) | Course report (LaTeX source + PDF) and presentation |
 | [`external-docs/`](external-docs/) | Links and citations for vendor/framework documentation |
 | [`references/`](references/) | Single canonical bibliography |

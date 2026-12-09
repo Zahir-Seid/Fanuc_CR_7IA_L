@@ -56,6 +56,9 @@ both in sync with the values in [`../GUIDE.md`](../GUIDE.md).
 | `fanuc_cr7ia_l_moveit_config` | SRDF, kinematics, joint limits, planning pipelines, MoveIt launch |
 | `fanuc_cr7ia_l_gazebo` | Gazebo world, robot spawning, `ros_gz` bridge |
 | `fanuc_cr7ia_l_bringup` | Top-level simulation/demo launch composition |
+| `fanuc_cr7ia_l_demo` | Pick-and-place motion library and scripted demo |
+| `fanuc_cr7ia_l_interfaces` | Pipeline messages (`InspectionResult`, `SortCommand`) |
+| `fanuc_cr7ia_l_pipeline` | Feeder, inspection, decision and sorting nodes |
 
 ## Data flow
 
@@ -67,7 +70,7 @@ both in sync with the values in [`../GUIDE.md`](../GUIDE.md).
    bridges clock and sensor topics.
 5. MATLAB kinematics/dynamics are validated against the ROS 2 model.
 
-## Inspection / sorting pipeline (planned)
+## Inspection / sorting pipeline
 
 ```text
 board_feeder ──image──> inspection_node ──InspectionResult──> decision_node
@@ -81,10 +84,11 @@ board_feeder ──image──> inspection_node ──InspectionResult──> de
                                                         ACCEPT / REJECT / REVIEW
 ```
 
-`InspectionResult` carries `board_id`, `stage`, `model_id`, `verdict`,
-`confidence`, `defects[]`, `image_ref` and `report_path`. The decision rule is
-threshold-based with a target false-negative rate; see
-[`../GUIDE.md`](../GUIDE.md) §6.
+The implemented `InspectionResult` carries `board_id`, `verdict`,
+`confidence`, `defect_type`, `defect_location` and `report`. The decision rule
+is threshold-based (verdict mapping plus a confidence floor); see
+[`../robotics/pcb-sorting-pipeline.md`](../robotics/pcb-sorting-pipeline.md)
+and [`../GUIDE.md`](../GUIDE.md) §6.
 
 ## Key decisions
 
