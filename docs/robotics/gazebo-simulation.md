@@ -14,6 +14,9 @@ ros2 launch fanuc_cr7ia_l_gazebo gazebo.launch.py headless:=true
 
 # Full stack: Gazebo + controllers + MoveIt + RViz
 ros2 launch fanuc_cr7ia_l_bringup sim.launch.py
+
+# Full stack + scripted pick-and-place demo
+ros2 launch fanuc_cr7ia_l_demo pick_place.launch.py headless:=true use_rviz:=false
 ```
 
 ## What the launch does
@@ -44,6 +47,12 @@ Actuated through `gz_ros2_control`. Controllers are configured in
 
 - `joint_state_broadcaster`
 - `joint_trajectory_controller` (position interface, `FollowJointTrajectory`)
+
+The controller uses `interpolation_method: none`: cubic splines overshoot
+the waypoints on this arm (joint 5 swung 0.09 rad past the target) and trip
+the controller's own path tolerance. The trajectory tolerance is `0.3 rad`
+because the position-only Gazebo interface lags the reference by up to
+`~0.22 rad` on the wrist during point-to-point moves.
 
 ## Sending a command
 
