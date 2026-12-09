@@ -1,0 +1,512 @@
+<?xml version="1.0" encoding="UTF-8" standalone="no" ?>
+<SimscapeMultibodyImportXML version="2.0" xmlns="urn:mathworks:SimscapeMultibody:import" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
+<Created by="" on="12/07/26||06:46:58" using="Simscape Multibody Link Version 7.4" from="SolidWorks 33.1.2"/>
+<ModelUnits mass="kilogram" length="millimeter"/>
+<DataUnits mass="kilogram" length="meter"/>
+<RootAssembly name="CR7iAL_Assembly" uid="CR7iAL_Assembly" version="140">
+<AssemblyFile name="CR7iAL_Assembly.SLDASM" type="SolidWorks Assembly"/>
+<InstanceTree>
+<Instance name="08_ToolFlange-1" uid="08_ToolFlange-1" entityUid="08_ToolFlange*:*Default">
+<Transform>
+<Rotation>0.71794737968030198 0.44023764753191147 0.53920531683743333 0.4055223294422281 0.36507436832383811 -0.83801691266745892 -0.5657766346659584 0.82031184270892921 0.083577989791233709</Rotation>
+<Translation>-0.14509250753689401 0.47577928365069266 -0.83620969850612625</Translation>
+</Transform>
+</Instance>
+<Instance name="03_Waist-1" uid="03_Waist-1" entityUid="03_Waist*:*Default">
+<Transform>
+<Rotation>0.87243608265462869 0 0.48872822885755846 0 1 0 -0.48872822885755873 0 0.87243608265462858</Rotation>
+<Translation>0 0 0</Translation>
+</Transform>
+</Instance>
+<Instance name="04_UpperArm-1" uid="04_UpperArm-1" entityUid="04_UpperArm*:*Default">
+<Transform>
+<Rotation>0.68620983200029528 0.5387585588961713 0.48872822885756012 -0.61753355874146321 0.78654453391279999 6.3339090916603169e-15 -0.38440651697679423 -0.30180608242382573 0.8724360826546278</Rotation>
+<Translation>-0.23690134888284936 0.12842582593889895 0.13270929407366544</Translation>
+</Transform>
+</Instance>
+<Instance name="07_WristHousing-1" uid="07_WristHousing-1" entityUid="07_WristHousing*:*Default">
+<Transform>
+<Rotation>0.71794737968030176 0.60043708404997764 0.35217448531622569 0.40552232944222888 0.050435550258373874 -0.91269266217817435 -0.56577663466595796 0.79807992291981322 -0.20728057385671261</Rotation>
+<Translation>-0.29439838237648619 0.76902266209546066 -0.81548954926088923</Translation>
+</Transform>
+</Instance>
+<Instance name="05_ElbowHousing-1" uid="05_ElbowHousing-1" entityUid="05_ElbowHousing*:*Default">
+<Transform>
+<Rotation>0.79629629597804363 -0.35645045564481115 0.48872822885756712 0.40856913501354797 0.91272737546009941 7.4384942649885488e-15 -0.44607563363843267 0.19967926972103356 0.8724360826546238</Rotation>
+<Translation>0.56059681396290095 -0.036065317617125378 -0.31403961097105421</Translation>
+</Transform>
+</Instance>
+<Instance name="02_BaseHousing-1" uid="02_BaseHousing-1" entityUid="02_BaseHousing*:*Default">
+<Transform>
+<Rotation>1 0 0 0 1 0 0 0 1</Rotation>
+<Translation>0 0 0</Translation>
+</Transform>
+</Instance>
+<Instance name="06_Forearm-1" uid="06_Forearm-1" entityUid="06_Forearm*:*Default">
+<Transform>
+<Rotation>0.79629629597804741 0.49181840236401542 0.35217448531622669 0.40856913501355208 -0.0079602965015795023 -0.91269266217817535 -0.4460756336384219 0.87066141109831818 -0.2072805738567077</Rotation>
+<Translation>-0.22998976170543062 0.82201559265882496 -0.93939496672992706</Translation>
+</Transform>
+</Instance>
+<Instance name="01_BasePlate-1" uid="01_BasePlate-1" grounded="true" entityUid="01_BasePlate*:*Default">
+<Transform>
+<Rotation>1 0 0 0 1 0 0 0 1</Rotation>
+<Translation>0 0 0</Translation>
+</Transform>
+</Instance>
+<Instance name="09_VacuumGripper-1" uid="09_VacuumGripper-1" entityUid="09_VacuumGripper*:*Default">
+<Transform>
+<Rotation>0.71794737968030198 0.44023764753191147 0.53920531683743333 0.4055223294422281 0.36507436832383811 -0.83801691266745892 -0.5657766346659584 0.82031184270892921 0.083577989791233709</Rotation>
+<Translation>-0.14509250753689401 0.47577928365069266 -0.83620969850612625</Translation>
+</Transform>
+</Instance>
+</InstanceTree>
+<Constraints>
+<Coincident name="Coincident1">
+<ConstraintGeometry geomType="plane">
+<InstancePath>
+<Uid>01_BasePlate-1</Uid>
+</InstancePath>
+<Position>0 0 0</Position>
+<Axis>0 0 1</Axis>
+</ConstraintGeometry>
+<ConstraintGeometry geomType="plane">
+<InstancePath>
+<Uid>02_BaseHousing-1</Uid>
+</InstancePath>
+<Position>0 0 0</Position>
+<Axis>0 0 1</Axis>
+</ConstraintGeometry>
+</Coincident>
+<Coincident name="Coincident2">
+<ConstraintGeometry geomType="plane">
+<InstancePath>
+<Uid>01_BasePlate-1</Uid>
+</InstancePath>
+<Position>0 0 0</Position>
+<Axis>0 1 0</Axis>
+</ConstraintGeometry>
+<ConstraintGeometry geomType="plane">
+<InstancePath>
+<Uid>02_BaseHousing-1</Uid>
+</InstancePath>
+<Position>0 0 0</Position>
+<Axis>0 1 0</Axis>
+</ConstraintGeometry>
+</Coincident>
+<Coincident name="Coincident3">
+<ConstraintGeometry geomType="plane">
+<InstancePath>
+<Uid>01_BasePlate-1</Uid>
+</InstancePath>
+<Position>0 0 0</Position>
+<Axis>1 0 0</Axis>
+</ConstraintGeometry>
+<ConstraintGeometry geomType="plane">
+<InstancePath>
+<Uid>02_BaseHousing-1</Uid>
+</InstancePath>
+<Position>0 0 0</Position>
+<Axis>1 0 0</Axis>
+</ConstraintGeometry>
+</Coincident>
+<Coincident name="Coincident4">
+<ConstraintGeometry geomType="line">
+<InstancePath>
+<Uid>02_BaseHousing-1</Uid>
+</InstancePath>
+<Position>0 0.27700000000000002 0</Position>
+<Axis>0 -1 0</Axis>
+</ConstraintGeometry>
+<ConstraintGeometry geomType="line">
+<InstancePath>
+<Uid>03_Waist-1</Uid>
+</InstancePath>
+<Position>0 0.36699999999999999 0</Position>
+<Axis>0 -1 0</Axis>
+</ConstraintGeometry>
+</Coincident>
+<Coincident name="Coincident5">
+<ConstraintGeometry geomType="plane">
+<InstancePath>
+<Uid>02_BaseHousing-1</Uid>
+</InstancePath>
+<Position>0 0 0</Position>
+<Axis>0 1 0</Axis>
+</ConstraintGeometry>
+<ConstraintGeometry geomType="plane">
+<InstancePath>
+<Uid>03_Waist-1</Uid>
+</InstancePath>
+<Position>0 0 0</Position>
+<Axis>0 1 0</Axis>
+</ConstraintGeometry>
+</Coincident>
+<Coincident name="Coincident6">
+<ConstraintGeometry geomType="line">
+<InstancePath>
+<Uid>03_Waist-1</Uid>
+</InstancePath>
+<Position>0.050000000000000017 0.45700000000000002 0.087999999999999967</Position>
+<Axis>2.2204460492503131e-16 0 -1.0000000000000002</Axis>
+</ConstraintGeometry>
+<ConstraintGeometry geomType="line">
+<InstancePath>
+<Uid>04_UpperArm-1</Uid>
+</InstancePath>
+<Position>0.050000000000000072 0.45700000000000018 0.058000000000000052</Position>
+<Axis>-2.7755575615628914e-16 0 -1.0000000000000002</Axis>
+</ConstraintGeometry>
+</Coincident>
+<Coincident name="Coincident7">
+<ConstraintGeometry geomType="plane">
+<InstancePath>
+<Uid>03_Waist-1</Uid>
+</InstancePath>
+<Position>0 0 0</Position>
+<Axis>-2.2204460492503131e-16 0 1.0000000000000002</Axis>
+</ConstraintGeometry>
+<ConstraintGeometry geomType="plane">
+<InstancePath>
+<Uid>04_UpperArm-1</Uid>
+</InstancePath>
+<Position>0 0 0</Position>
+<Axis>2.7755575615628914e-16 0 1.0000000000000002</Axis>
+</ConstraintGeometry>
+</Coincident>
+<Coincident name="Coincident8">
+<ConstraintGeometry geomType="line">
+<InstancePath>
+<Uid>04_UpperArm-1</Uid>
+</InstancePath>
+<Position>0.050000000000000239 0.89700000000000024 0.058000000000000065</Position>
+<Axis>-2.7755575615628914e-16 0 -1.0000000000000002</Axis>
+</ConstraintGeometry>
+<ConstraintGeometry geomType="line">
+<InstancePath>
+<Uid>05_ElbowHousing-1</Uid>
+</InstancePath>
+<Position>0.049999999999999933 0.89700000000000002 0.036000000000000004</Position>
+<Axis>0 0 -1</Axis>
+</ConstraintGeometry>
+</Coincident>
+<Coincident name="Coincident9">
+<ConstraintGeometry geomType="plane">
+<InstancePath>
+<Uid>04_UpperArm-1</Uid>
+</InstancePath>
+<Position>0 0 0</Position>
+<Axis>2.7755575615628914e-16 0 1.0000000000000002</Axis>
+</ConstraintGeometry>
+<ConstraintGeometry geomType="plane">
+<InstancePath>
+<Uid>05_ElbowHousing-1</Uid>
+</InstancePath>
+<Position>0 0 0</Position>
+<Axis>0 0 1</Axis>
+</ConstraintGeometry>
+</Coincident>
+<Coincident name="Coincident10">
+<ConstraintGeometry geomType="line">
+<InstancePath>
+<Uid>05_ElbowHousing-1</Uid>
+</InstancePath>
+<Position>0.13400000000000001 0.93200000000000016 0</Position>
+<Axis>-1.0000000000000002 0 0</Axis>
+</ConstraintGeometry>
+<ConstraintGeometry geomType="line">
+<InstancePath>
+<Uid>06_Forearm-1</Uid>
+</InstancePath>
+<Position>0.42499999999999982 0.93200000000000038 0</Position>
+<Axis>-1 1.1102230246251565e-16 0</Axis>
+</ConstraintGeometry>
+</Coincident>
+<Coincident name="Coincident11">
+<ConstraintGeometry geomType="plane">
+<InstancePath>
+<Uid>05_ElbowHousing-1</Uid>
+</InstancePath>
+<Position>0 0 0</Position>
+<Axis>1.0000000000000002 0 0</Axis>
+</ConstraintGeometry>
+<ConstraintGeometry geomType="plane">
+<InstancePath>
+<Uid>06_Forearm-1</Uid>
+</InstancePath>
+<Position>0 0 0</Position>
+<Axis>1 -1.1102230246251565e-16 0</Axis>
+</ConstraintGeometry>
+</Coincident>
+<Coincident name="Coincident12">
+<ConstraintGeometry geomType="line">
+<InstancePath>
+<Uid>06_Forearm-1</Uid>
+</InstancePath>
+<Position>0.46999999999999997 0.93200000000000027 0.054999999999999938</Position>
+<Axis>0 0 -1.0000000000000002</Axis>
+</ConstraintGeometry>
+<ConstraintGeometry geomType="line">
+<InstancePath>
+<Uid>07_WristHousing-1</Uid>
+</InstancePath>
+<Position>0.46999999999999975 0.93199999999999994 0.035000000000000031</Position>
+<Axis>0 0 -1</Axis>
+</ConstraintGeometry>
+</Coincident>
+<Coincident name="Coincident13">
+<ConstraintGeometry geomType="plane">
+<InstancePath>
+<Uid>06_Forearm-1</Uid>
+</InstancePath>
+<Position>0 0 0</Position>
+<Axis>0 0 1.0000000000000002</Axis>
+</ConstraintGeometry>
+<ConstraintGeometry geomType="plane">
+<InstancePath>
+<Uid>07_WristHousing-1</Uid>
+</InstancePath>
+<Position>0 0 0</Position>
+<Axis>0 0 1</Axis>
+</ConstraintGeometry>
+</Coincident>
+<Coincident name="Coincident14">
+<ConstraintGeometry geomType="line">
+<InstancePath>
+<Uid>07_WristHousing-1</Uid>
+</InstancePath>
+<Position>0.50999999999999979 0.93199999999999994 1.1102230246251565e-16</Position>
+<Axis>-1 1.6653345369377348e-16 0</Axis>
+</ConstraintGeometry>
+<ConstraintGeometry geomType="line">
+<InstancePath>
+<Uid>08_ToolFlange-1</Uid>
+</InstancePath>
+<Position>0.55000000000000004 0.93200000000000005 1.1102230246251565e-16</Position>
+<Axis>-1 0 0</Axis>
+</ConstraintGeometry>
+</Coincident>
+<Coincident name="Coincident15">
+<ConstraintGeometry geomType="plane">
+<InstancePath>
+<Uid>07_WristHousing-1</Uid>
+</InstancePath>
+<Position>0 0 0</Position>
+<Axis>1 -1.6653345369377348e-16 0</Axis>
+</ConstraintGeometry>
+<ConstraintGeometry geomType="plane">
+<InstancePath>
+<Uid>08_ToolFlange-1</Uid>
+</InstancePath>
+<Position>0 0 0</Position>
+<Axis>1 0 0</Axis>
+</ConstraintGeometry>
+</Coincident>
+<Coincident name="Coincident16">
+<ConstraintGeometry geomType="plane">
+<InstancePath>
+<Uid>08_ToolFlange-1</Uid>
+</InstancePath>
+<Position>0 0 0</Position>
+<Axis>0 0 1.0000000000000002</Axis>
+</ConstraintGeometry>
+<ConstraintGeometry geomType="plane">
+<InstancePath>
+<Uid>09_VacuumGripper-1</Uid>
+</InstancePath>
+<Position>0 0 0</Position>
+<Axis>0 0 1.0000000000000002</Axis>
+</ConstraintGeometry>
+</Coincident>
+<Coincident name="Coincident17">
+<ConstraintGeometry geomType="plane">
+<InstancePath>
+<Uid>08_ToolFlange-1</Uid>
+</InstancePath>
+<Position>0 0 0</Position>
+<Axis>0 1 0</Axis>
+</ConstraintGeometry>
+<ConstraintGeometry geomType="plane">
+<InstancePath>
+<Uid>09_VacuumGripper-1</Uid>
+</InstancePath>
+<Position>0 0 0</Position>
+<Axis>0 1 0</Axis>
+</ConstraintGeometry>
+</Coincident>
+<Coincident name="Coincident18">
+<ConstraintGeometry geomType="plane">
+<InstancePath>
+<Uid>08_ToolFlange-1</Uid>
+</InstancePath>
+<Position>0 0 0</Position>
+<Axis>1 0 0</Axis>
+</ConstraintGeometry>
+<ConstraintGeometry geomType="plane">
+<InstancePath>
+<Uid>09_VacuumGripper-1</Uid>
+</InstancePath>
+<Position>0 0 0</Position>
+<Axis>1 0 0</Axis>
+</ConstraintGeometry>
+</Coincident>
+</Constraints>
+</RootAssembly>
+<Assemblies>
+</Assemblies>
+<Parts>
+<Part name="01_BasePlate" uid="01_BasePlate*:*Default" version="158">
+<ModelUnits mass="kilogram" length="millimeter"/>
+<PartFile name="01_BasePlate.SLDPRT" type="SolidWorks Part"/>
+<MassProperties>
+<Mass>2.3174046252010836</Mass>
+<CenterOfMass>0 0.0075000000000000006 0</CenterOfMass>
+<Inertia>0.011086821161211435 0.022086739648977827 0.011086821161211435 0 0 0</Inertia>
+</MassProperties>
+<GeometryFile name="01_BasePlate_Default_sldprt.STEP" type="STEP"/>
+<VisualProperties>
+<Ambient r="0.8666666666666667" g="0.90980392156862744" b="1" a="1"/>
+<Diffuse r="0.8666666666666667" g="0.90980392156862744" b="1" a="1"/>
+<Specular r="0.43333333333333335" g="0.45490196078431372" b="0.5" a="1"/>
+<Emissive r="0" g="0" b="0" a="1"/>
+<Shininess>0.3125</Shininess>
+</VisualProperties>
+</Part>
+<Part name="02_BaseHousing" uid="02_BaseHousing*:*Default" version="170">
+<ModelUnits mass="kilogram" length="millimeter"/>
+<PartFile name="02_BaseHousing.SLDPRT" type="SolidWorks Part"/>
+<MassProperties>
+<Mass>10.213085555061431</Mass>
+<CenterOfMass>-0.003902965412861475 0.1462684032708132 0</CenterOfMass>
+<Inertia>0.091072193546003127 0.065109239815880252 0.095137856608126695 0 0 -0.0026415460074610438</Inertia>
+</MassProperties>
+<GeometryFile name="02_BaseHousing_Default_sldprt.STEP" type="STEP"/>
+<VisualProperties>
+<Ambient r="0.8666666666666667" g="0.90980392156862744" b="1" a="1"/>
+<Diffuse r="0.8666666666666667" g="0.90980392156862744" b="1" a="1"/>
+<Specular r="0.43333333333333335" g="0.45490196078431372" b="0.5" a="1"/>
+<Emissive r="0" g="0" b="0" a="1"/>
+<Shininess>0.3125</Shininess>
+</VisualProperties>
+</Part>
+<Part name="03_Waist" uid="03_Waist*:*Default" version="176">
+<ModelUnits mass="kilogram" length="millimeter"/>
+<PartFile name="03_Waist.SLDPRT" type="SolidWorks Part"/>
+<MassProperties>
+<Mass>9.2272250274005589</Mass>
+<CenterOfMass>0.012768091304834653 0.36958920017753016 0</CenterOfMass>
+<Inertia>0.069411634493470459 0.052177541315702861 0.060658660468924208 0 0 -0.010872935827937432</Inertia>
+</MassProperties>
+<GeometryFile name="03_Waist_Default_sldprt.STEP" type="STEP"/>
+<VisualProperties>
+<Ambient r="0.8666666666666667" g="0.90980392156862744" b="1" a="1"/>
+<Diffuse r="0.8666666666666667" g="0.90980392156862744" b="1" a="1"/>
+<Specular r="0.43333333333333335" g="0.45490196078431372" b="0.5" a="1"/>
+<Emissive r="0" g="0" b="0" a="1"/>
+<Shininess>0.3125</Shininess>
+</VisualProperties>
+</Part>
+<Part name="04_UpperArm" uid="04_UpperArm*:*Default" version="166">
+<ModelUnits mass="kilogram" length="millimeter"/>
+<PartFile name="04_UpperArm.SLDPRT" type="SolidWorks Part"/>
+<MassProperties>
+<Mass>20.73720203089168</Mass>
+<CenterOfMass>0.049999999999999996 0.62285491773682122 0</CenterOfMass>
+<Inertia>0.43203454692563081 0.058633094596372323 0.44045875476653534 0 0 0</Inertia>
+</MassProperties>
+<GeometryFile name="04_UpperArm_Default_sldprt.STEP" type="STEP"/>
+<VisualProperties>
+<Ambient r="0.8666666666666667" g="0.90980392156862744" b="1" a="1"/>
+<Diffuse r="0.8666666666666667" g="0.90980392156862744" b="1" a="1"/>
+<Specular r="0.43333333333333335" g="0.45490196078431372" b="0.5" a="1"/>
+<Emissive r="0" g="0" b="0" a="1"/>
+<Shininess>0.3125</Shininess>
+</VisualProperties>
+</Part>
+<Part name="05_ElbowHousing" uid="05_ElbowHousing*:*Default" version="176">
+<ModelUnits mass="kilogram" length="millimeter"/>
+<PartFile name="05_ElbowHousing.SLDPRT" type="SolidWorks Part"/>
+<MassProperties>
+<Mass>3.0704774224695504</Mass>
+<CenterOfMass>0.07157398522059287 0.91575026494709899 0</CenterOfMass>
+<Inertia>0.0055647312862359757 0.0056662383123676514 0.0082501706064639704 0 0 -0.0014830673229126272</Inertia>
+</MassProperties>
+<GeometryFile name="05_ElbowHousing_Default_sldprt.STEP" type="STEP"/>
+<VisualProperties>
+<Ambient r="0.8666666666666667" g="0.90980392156862744" b="1" a="1"/>
+<Diffuse r="0.8666666666666667" g="0.90980392156862744" b="1" a="1"/>
+<Specular r="0.43333333333333335" g="0.45490196078431372" b="0.5" a="1"/>
+<Emissive r="0" g="0" b="0" a="1"/>
+<Shininess>0.3125</Shininess>
+</VisualProperties>
+</Part>
+<Part name="06_Forearm" uid="06_Forearm*:*Default" version="176">
+<ModelUnits mass="kilogram" length="millimeter"/>
+<PartFile name="06_Forearm.SLDPRT" type="SolidWorks Part"/>
+<MassProperties>
+<Mass>8.1566717297041329</Mass>
+<CenterOfMass>0.29494548624624023 0.93199999999999994 0</CenterOfMass>
+<Inertia>0.01323778785711131 0.081384384343945973 0.080292024005397755 0 0 0</Inertia>
+</MassProperties>
+<GeometryFile name="06_Forearm_Default_sldprt.STEP" type="STEP"/>
+<VisualProperties>
+<Ambient r="0.8666666666666667" g="0.90980392156862744" b="1" a="1"/>
+<Diffuse r="0.8666666666666667" g="0.90980392156862744" b="1" a="1"/>
+<Specular r="0.43333333333333335" g="0.45490196078431372" b="0.5" a="1"/>
+<Emissive r="0" g="0" b="0" a="1"/>
+<Shininess>0.3125</Shininess>
+</VisualProperties>
+</Part>
+<Part name="07_WristHousing" uid="07_WristHousing*:*Default" version="166">
+<ModelUnits mass="kilogram" length="millimeter"/>
+<PartFile name="07_WristHousing.SLDPRT" type="SolidWorks Part"/>
+<MassProperties>
+<Mass>0.99505476777504909</Mass>
+<CenterOfMass>0.47159895838340438 0.9320000059921747 1.3394854018703642e-09</CenterOfMass>
+<Inertia>0.00080537188088478909 0.00083117288620377803 0.00084296880444502539 -7.0205836046836423e-10 5.18619531650735e-11 -3.2416862930973912e-11</Inertia>
+</MassProperties>
+<GeometryFile name="07_WristHousing_Default_sldprt.STEP" type="STEP"/>
+<VisualProperties>
+<Ambient r="0.8666666666666667" g="0.90980392156862744" b="1" a="1"/>
+<Diffuse r="0.8666666666666667" g="0.90980392156862744" b="1" a="1"/>
+<Specular r="0.43333333333333335" g="0.45490196078431372" b="0.5" a="1"/>
+<Emissive r="0" g="0" b="0" a="1"/>
+<Shininess>0.3125</Shininess>
+</VisualProperties>
+</Part>
+<Part name="08_ToolFlange" uid="08_ToolFlange*:*Default" version="170">
+<ModelUnits mass="kilogram" length="millimeter"/>
+<PartFile name="08_ToolFlange.SLDPRT" type="SolidWorks Part"/>
+<MassProperties>
+<Mass>0.28283653102755613</Mass>
+<CenterOfMass>0.52599969290121984 0.93200000000000016 0</CenterOfMass>
+<Inertia>0.00013440511819170193 9.8079550361616382e-05 9.8079550361616355e-05 0 0 0</Inertia>
+</MassProperties>
+<GeometryFile name="08_ToolFlange_Default_sldprt.STEP" type="STEP"/>
+<VisualProperties>
+<Ambient r="0.8666666666666667" g="0.90980392156862744" b="1" a="1"/>
+<Diffuse r="0.8666666666666667" g="0.90980392156862744" b="1" a="1"/>
+<Specular r="0.43333333333333335" g="0.45490196078431372" b="0.5" a="1"/>
+<Emissive r="0" g="0" b="0" a="1"/>
+<Shininess>0.3125</Shininess>
+</VisualProperties>
+</Part>
+<Part name="09_VacuumGripper" uid="09_VacuumGripper*:*Default" version="175">
+<ModelUnits mass="kilogram" length="millimeter"/>
+<PartFile name="09_VacuumGripper.SLDPRT" type="SolidWorks Part"/>
+<MassProperties>
+<Mass>0.4092269977976738</Mass>
+<CenterOfMass>0.5654647383293091 0.93291931123540006 0</CenterOfMass>
+<Inertia>0.00063803140470185672 0.00038613937968901002 0.00028140844682793807 0 0 -2.0136917498325271e-07</Inertia>
+</MassProperties>
+<GeometryFile name="09_VacuumGripper_Default_sldprt.STEP" type="STEP"/>
+<VisualProperties>
+<Ambient r="0.8666666666666667" g="0.90980392156862744" b="1" a="1"/>
+<Diffuse r="0.8666666666666667" g="0.90980392156862744" b="1" a="1"/>
+<Specular r="0.43333333333333335" g="0.45490196078431372" b="0.5" a="1"/>
+<Emissive r="0" g="0" b="0" a="1"/>
+<Shininess>0.3125</Shininess>
+</VisualProperties>
+</Part>
+</Parts>
+</SimscapeMultibodyImportXML>
