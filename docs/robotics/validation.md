@@ -112,6 +112,24 @@ scene, then grasps, transports and places the PCB:
 The grasp is a planning-scene attachment (virtual suction); it is not a
 Gazebo physics constraint.
 
+### PCB sorting pipeline
+
+The synthetic feeder encodes one case per board id; the inspection only sees
+the image.
+
+| Board | Ground truth | Inspection | Routed to |
+| --- | --- | --- | --- |
+| PCB-0001 | PASS | PASS, conf 1.00 | accept |
+| PCB-0002 | PASS | PASS, conf 1.00 | accept |
+| PCB-0003 | blurred | REVIEW, conf 0.02 | review |
+| PCB-0004 | missing pad | DEFECTIVE, 11/12 pads | reject |
+| PCB-0005 | solder bridge | DEFECTIVE, merged blob | reject |
+| PCB-0006 | PASS | PASS, conf 1.00 | accept |
+
+- Logic-only run (`sim:=false dry_run:=true`): all six routings correct.
+- Full run in Gazebo: **12 boards sorted** (two cycles) by the arm, routing
+  matching the ground truth, with no controller errors.
+
 ## 6. Regression table
 
 Add a row for every acceptance case; keep expected values derived from the DH

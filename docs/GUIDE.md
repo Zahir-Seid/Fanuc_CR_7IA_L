@@ -196,8 +196,11 @@ pipeline.
    through the simulated controller (max joint error 0.7°).
 5. **Done:** scripted pick-and-place into three bins (`fanuc_cr7ia_l_demo`),
    validated in Gazebo for the `accept` and `review` bins.
-6. Then the inspection/sorting pipeline of §6 (feeder → inspection → decision →
-   sorting manager).
+6. **Done:** inspection/sorting pipeline (`fanuc_cr7ia_l_pipeline`):
+   feeder → OpenCV inspection → decision → sorting manager, validated in
+   Gazebo (12 boards sorted, routing matched ground truth).
+7. **Next:** the stretch goals of §6 (active re-inspection, cycle-time
+   estimation) or a real vision model behind the inspection service.
 
 ---
 
