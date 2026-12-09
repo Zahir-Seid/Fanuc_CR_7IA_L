@@ -13,10 +13,10 @@ coursework/
 
 ## Deliverables
 
-- [ ] Report draft
-- [ ] Final report (PDF)
+- [x] Report source and compiled PDF ([`report/`](report/))
+- [x] MATLAB implementation and figures ([`../../matlab/`](../../matlab/))
 - [ ] Presentation slides
-- [ ] Demo video / live demo
+- [ ] Final simulation demo (MoveIt 2 + Gazebo + PCB sorting)
 
 ## Notes
 

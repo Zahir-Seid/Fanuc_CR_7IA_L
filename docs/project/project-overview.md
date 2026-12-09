@@ -12,18 +12,28 @@ covering the full pipeline from CAD to motion planning:
 5. **Simulation** — run the robot in Gazebo Harmonic with `ros2_control`.
 6. **Validation** — cross-check MATLAB and ROS 2 results.
 
+Added scope (encouraged by the course): an **industrial PCB inspection and
+sorting** demo. An AI inspection stage classifies a board as `PASS`,
+`DEFECTIVE` or `REVIEW`; a ROS 2 task layer then uses MoveIt 2 to pick the board
+and sort it into the matching bin in Gazebo, with RViz for visualisation.
+
 ## Scope
 
-- **In scope:** simulation, kinematics, planning, documentation.
+- **In scope:** simulation, kinematics, dynamics/control, planning,
+  inspection/sorting pipeline, documentation.
 - **Out of scope:** integration with physical hardware (no real-robot driver in
   this repository).
 
 ## Success criteria
 
-- [ ] URDF loads and `check_urdf` passes.
-- [ ] Forward kinematics in MATLAB matches `tf2` / `robot_state_publisher`.
+- [x] CAD model, STEP/STL exports and SW2URDF package are in the repository.
+- [x] URDF loads, `check_urdf` passes, and the FK acceptance test matches the DH
+      model to 0.0036 mm.
+- [x] MATLAB kinematics, dynamics, trajectories, control and the Simulink
+      assembly are reproducible from `matlab/run_manuscript.m`.
 - [ ] MoveIt 2 can plan and execute a pick-and-place sequence in demo mode.
-- [ ] Gazebo simulation spawns the robot and accepts joint trajectory commands.
+- [ ] Gazebo Harmonic spawns the robot and accepts joint trajectory commands.
+- [ ] Inspection result drives the sorting task (PASS/REJECT/REVIEW bins).
 - [ ] Report and presentation complete.
 
 ## Stakeholders / context
