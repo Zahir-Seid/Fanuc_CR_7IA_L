@@ -19,6 +19,11 @@ def generate_launch_description():
             package='moveit_ros_move_group',
             executable='move_group',
             output='screen',
-            parameters=[moveit_config.to_dict(), {'use_sim_time': use_sim_time}],
+            parameters=[moveit_config.to_dict(),
+                        {'use_sim_time': use_sim_time,
+                         # Gazebo's position control starts a move slightly
+                         # off the planned state; the default 0.01 rad is
+                         # too tight.
+                         'trajectory_execution.allowed_start_tolerance': 0.05}],
         ),
     ])

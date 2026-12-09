@@ -4,10 +4,10 @@
   <virtual_joint name="virtual_joint" type="fixed" parent_frame="world" child_link="base_link"/>
 
   <group name="arm">
-    <chain base_link="base_link" tip_link="tool0"/>
+    <chain base_link="base_link" tip_link="tcp"/>
   </group>
 
-  <end_effector name="tool0" parent_link="link_6" group="arm"/>
+  <end_effector name="vacuum" parent_link="tcp" group="arm"/>
 
   <!--
     Non-singular home: tcp at [600, 0, 420] mm with the tool pointing down.
