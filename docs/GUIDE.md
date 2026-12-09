@@ -194,8 +194,8 @@ pipeline.
 4. ~~Gazebo Harmonic with `gz_ros2_control`~~ **Done.** `sim.launch.py` runs
    Gazebo + controllers + MoveIt + RViz; a MoveGroup goal executes to `home`
    through the simulated controller (max joint error 0.7°).
-5. **Next:** scripted pick-and-place into three bins (RViz mock first, then
-   Gazebo), using the validated IK/planning services.
+5. **Done:** scripted pick-and-place into three bins (`fanuc_cr7ia_l_demo`),
+   validated in Gazebo for the `accept` and `review` bins.
 6. Then the inspection/sorting pipeline of §6 (feeder → inspection → decision →
    sorting manager).
 

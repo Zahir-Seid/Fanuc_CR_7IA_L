@@ -98,6 +98,20 @@ ros2 launch fanuc_cr7ia_l_bringup sim.launch.py headless:=true use_rviz:=false
 - a MoveGroup goal executes to `home` with a maximum joint error of `0.71°`
   (tolerance `0.02 rad = 1.15°`).
 
+### Pick-and-place
+
+`fanuc_cr7ia_l_demo` builds a table, a PCB and three bins in the planning
+scene, then grasps, transports and places the PCB:
+
+| Check | Result |
+| --- | --- |
+| `pick_place_demo.py --bin accept` | complete, every move via Pilz PTP |
+| `pick_place_demo.py --bin review` | complete, every move via Pilz PTP |
+| Controller errors during both runs | none |
+
+The grasp is a planning-scene attachment (virtual suction); it is not a
+Gazebo physics constraint.
+
 ## 6. Regression table
 
 Add a row for every acceptance case; keep expected values derived from the DH
