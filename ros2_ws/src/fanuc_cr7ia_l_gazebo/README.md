@@ -6,8 +6,10 @@ Gazebo **Harmonic** (`gz-sim`) simulation assets for the FANUC CR-7iA/L.
 
 | Path | Purpose |
 | --- | --- |
-| `launch/gazebo.launch.py` | Start Gazebo, spawn the robot, load controllers |
+| `launch/gazebo.launch.py` | Start Gazebo, spawn the robot, load controllers (world/spawn pose are launch arguments) |
+| `launch/factory.launch.py` | Factory cell: conveyor world, arm beside the belt, camera bridge |
 | `world/empty.sdf` | Minimal world with a ground plane and light |
+| `world/factory.sdf` | Infeed conveyor with a PCB carrier, inspection camera gantry and sorting bins |
 | `config/ros_gz_bridge.yaml` | Reference `ros_gz_bridge` configuration |
 
 ## Usage
