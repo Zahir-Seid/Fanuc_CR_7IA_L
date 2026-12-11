@@ -40,12 +40,32 @@ grid) that encodes a defect determined by the board id, so a board always
 looks the same. Possible cases: clean board, missing pad, solder bridge, and
 an out-of-focus image. The ground truth is logged by the feeder only.
 
-`inspection_node` is classical OpenCV:
+`inspection_node` selects a backend with the `backend` parameter:
+
+| Backend | Model | Classes | Needs |
+| --- | --- | --- | --- |
+| `opencv` (default) | Classical OpenCV | pads, bridges | - |
+| `resnet` | ResNet-18 (bare PCB) | ok, open, short, mousebite, spur, copper, pin-hole | `model_path`, torch/torchvision |
+| `yolo` | YOLO (solder defects) | model-defined | `model_path`, ultralytics |
+
+The OpenCV backend is:
 
 1. HSV threshold for gold pads.
 2. Connected components: count pads and detect merged blobs (solder bridge).
 3. Infer the 4x3 grid to locate a missing pad.
 4. Confidence from the Laplacian variance (sharpness).
+
+The `resnet` backend targets the
+[pcb-defect-detection](https://github.com/fardinhossain007/pcb-defect-detection)
+ResNet-18 model (DeepPCB fabrication defects); the `yolo` backend targets the
+[pcb-solder-defect-detection-yolo26](https://github.com/ParsaVictor/pcb-solder-defect-detection-yolo26)
+detector for populated boards. Both repos are the project's pretrained-model
+starting points. A node with a missing dependency or weights exits with a
+fatal message instead of silently falling back.
+
+> **Domain caveat:** these models were trained on real microscope/photo images
+> of boards, while the Gazebo demo produces synthetic rendered images. Expect
+> to fine-tune before trusting them on simulation frames.
 
 Verdicts: `PASS` (0), `DEFECTIVE` (1), `REVIEW` (2).
 
