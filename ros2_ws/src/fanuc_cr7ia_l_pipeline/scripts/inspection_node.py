@@ -237,6 +237,12 @@ class InspectionNode(Node):
             return
         image = np.frombuffer(bytes(msg.data), np.uint8).reshape(
             msg.height, msg.width, 3)
+        if msg.encoding == 'rgb8':
+            # Gazebo cameras publish RGB; OpenCV works in BGR.
+            image = cv2.cvtColor(image, cv2.COLOR_RGB2BGR)
+        elif msg.encoding not in ('bgr8', ''):
+            self.get_logger().warning(
+                f'unsupported image encoding {msg.encoding!r}, assuming bgr8')
         outcome = self.backend.inspect(image)
 
         result = InspectionResult()
