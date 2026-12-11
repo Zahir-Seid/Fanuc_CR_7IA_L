@@ -2,6 +2,17 @@
 <robot xmlns:xacro="http://www.ros.org/wiki/xacro">
 
   <!--
+    Anchor the robot to the world. Without this the spawned model is a free
+    body and gravity tips the arm over. Gazebo converts the fixed joint to a
+    world joint, so the robot stays at its spawn pose.
+  -->
+  <link name="world"/>
+  <joint name="world_to_base" type="fixed">
+    <parent link="world"/>
+    <child link="base_link"/>
+  </joint>
+
+  <!--
     ros2_control hardware interface backed by Gazebo Harmonic via gz_ros2_control.
     Included only when `use_sim:=true`.
   -->
