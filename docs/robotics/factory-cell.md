@@ -37,6 +37,20 @@ conveyor, two arms (inspection handler + sorter) and camera-driven inspection.
 1. Cell manager: conveyor -> A inspects -> handoff -> B sorts. Needs a
    handoff pedestal in the world and a two-arm orchestration node.
 
+## Later work (TODO)
+
+- **Vision-guided picking.** The arm should find the PCB from the camera,
+  not assume it is exactly at the stop point. Planned steps:
+  1. Board-pose detector node: segment the board, estimate `x, y, yaw`
+     (minimum-area rectangle) and `z` from the belt plane, convert pixels
+     to metres with the camera intrinsics, transform to `base_link`.
+  2. Feed the detected pose into the pick (pre-grasp offset, descend,
+     attach) instead of the hard-coded coordinates.
+  3. Robustness rules: skip unreachable candidates, retry on a failed
+     grasp, route ambiguous detections to review.
+  Note: the conveyor driver currently uses Gazebo ground truth
+  (`/model/board/pose`); the vision estimate is the honest alternative.
+
 ## Multi-arm setup
 
 - Each arm runs its own `controller_manager` in a namespace (`/a`, `/b`)
