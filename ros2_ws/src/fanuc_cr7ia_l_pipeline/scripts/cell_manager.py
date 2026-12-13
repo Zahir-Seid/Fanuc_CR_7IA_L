@@ -12,6 +12,7 @@ Arm A is at world (0.35, -0.45) and arm B at (0.35, 0.45), both yaw 0, so a
 world point maps to an arm frame by subtracting the arm position.
 """
 
+import os
 import subprocess
 import time
 
@@ -40,6 +41,7 @@ GRASP_CLEAR = 0.005
 ARM_POS = {'a': (0.35, -0.45), 'b': (0.35, 0.45)}
 
 CONVEYOR_SPEED = 0.15
+BOARD_VARIANTS = ['board_ok', 'board_missing_pad', 'board_bridge']
 STOP_TOLERANCE = 0.004
 
 
@@ -57,20 +59,37 @@ class CellManager(Node):
         self.pending = None
         self.board_at_stop = False
 
-        self.create_subscription(
-            PoseStamped, '/model/board/pose', self.on_board_pose, 10)
-        self.cmd_pub = self.create_publisher(
-            Twist, '/model/board/cmd_vel', 10)
+        self.active_board = None
+        self.board_poses = {}
+        for variant in BOARD_VARIANTS:
+            self.create_subscription(
+                PoseStamped, f'/model/{variant}/pose',
+                lambda m, v=variant: self.on_board_pose(m, v), 10)
+        self.cmd_pubs = {
+            v: self.create_publisher(Twist, f'/model/{v}/cmd_vel', 10)
+            for v in BOARD_VARIANTS}
         self.create_subscription(
             SortCommand, 'pcb/sort_command', self.on_sort_command, 10)
 
         self.speed = float(self.declare_parameter(
             'conveyor_speed', CONVEYOR_SPEED).value)
         self.cycles = int(self.declare_parameter('cycles', 0).value)
+        raw = self.declare_parameter(
+            'board_variants', ','.join(BOARD_VARIANTS)).value
+        self.variants = (raw if isinstance(raw, list)
+                         else [v.strip() for v in str(raw).split(',') if v.strip()])
 
     # ---------------------------------------------------------------- inputs
-    def on_board_pose(self, msg):
-        self.board_x = msg.pose.position.x
+    def on_board_pose(self, msg, variant):
+        self.board_poses[variant] = msg.pose.position.x
+        if variant == self.active_board:
+            self.board_x = msg.pose.position.x
+
+    def publish_cmd(self, linear_x):
+        if self.active_board is not None:
+            cmd = Twist()
+            cmd.linear.x = linear_x
+            self.cmd_pubs[self.active_board].publish(cmd)
 
     def on_sort_command(self, msg):
         if self.board_at_stop:
@@ -87,8 +106,33 @@ class CellManager(Node):
         while time.monotonic() < end:
             rclpy.spin_once(self, timeout_sec=0.05)
 
+    def set_board_pose(self, variant, x, y, z):
+        request = (f'name: "{variant}", position: {{x: {x}, y: {y}, z: {z}}}, '
+                   f'orientation: {{w: 1}}')
+        cmd = ['gz', 'service', '-s', '/world/factory/set_pose',
+               '--reqtype', 'gz.msgs.Pose', '--reptype', 'gz.msgs.Boolean',
+               '--timeout', '300', '--req', request]
+        try:
+            subprocess.run(cmd, check=True, capture_output=True, timeout=10)
+        except Exception as exc:  # noqa: BLE001 - keep the cycle going
+            self.get_logger().warning(f'board teleport failed: {exc}')
+        self.board_poses[variant] = x
+        if variant == self.active_board:
+            self.board_x = x
+
+    def activate_board(self, variant):
+        for i, other in enumerate(BOARD_VARIANTS):
+            if other == variant:
+                self.set_board_pose(other, *BELT_START)
+            else:
+                # Park inactive variants on the floor, away from the cell.
+                self.set_board_pose(other, i * 0.3, 5.0, 0.004)
+        self.active_board = variant
+        self.board_x = BELT_START[0]
+        self.get_logger().info(f'active board: {variant}')
+
     def teleport_board(self, x, y, z):
-        request = (f'name: "board", position: {{x: {x}, y: {y}, z: {z}}}, '
+        request = (f'name: "{self.active_board}", position: {{x: {x}, y: {y}, z: {z}}}, '
                    f'orientation: {{w: 1}}')
         cmd = ['gz', 'service', '-s', '/world/factory/set_pose',
                '--reqtype', 'gz.msgs.Pose', '--reptype', 'gz.msgs.Boolean',
@@ -124,17 +168,15 @@ class CellManager(Node):
         deadline = time.monotonic() + 30.0
         while time.monotonic() < deadline:
             rclpy.spin_once(self, timeout_sec=0.02)
-            cmd = Twist()
             if (self.board_x is not None
                     and self.board_x >= STOP[0] - STOP_TOLERANCE):
-                self.cmd_pub.publish(cmd)
+                self.publish_cmd(0.0)
                 self.board_at_stop = True
                 self.get_logger().info(
                     f'conveyor: board at x={self.board_x:.3f}')
                 return
-            cmd.linear.x = self.speed
-            self.cmd_pub.publish(cmd)
-        self.cmd_pub.publish(Twist())
+            self.publish_cmd(self.speed)
+        self.publish_cmd(0.0)
         raise RuntimeError('conveyor: board did not reach the stop')
 
     def wait_for_decision(self, timeout=30.0):
@@ -171,9 +213,10 @@ class CellManager(Node):
         arm.goto_pose(self.arm_pose(name, place_pre), f'{name} retreat')
 
     def run_cycle(self, number):
-        self.get_logger().info(f'--- cycle {number} ---')
-        self.teleport_board(*BELT_START)
-        self.spin(0.5)
+        variant = self.variants[(number - 1) % len(self.variants)]
+        self.get_logger().info(f'--- cycle {number} ({variant}) ---')
+        self.activate_board(variant)
+        self.spin(1.0)
         self.drive_to_stop()
         bin_name = self.wait_for_decision()
 
@@ -198,7 +241,7 @@ class CellManager(Node):
                 self.run_cycle(number)
             except Exception as exc:  # noqa: BLE001 - keep the cell alive
                 self.get_logger().error(f'cycle {number} failed: {exc}')
-                self.cmd_pub.publish(Twist())
+                self.publish_cmd(0.0)
             number += 1
 
 
@@ -239,7 +282,7 @@ def main():
     except KeyboardInterrupt:
         pass
     finally:
-        node.cmd_pub.publish(Twist())
+        node.publish_cmd(0.0)
         node.destroy_node()
         rclpy.shutdown()
 

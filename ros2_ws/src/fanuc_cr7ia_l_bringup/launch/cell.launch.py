@@ -13,6 +13,7 @@ def generate_launch_description():
 
     headless = LaunchConfiguration('headless')
     cycles = LaunchConfiguration('cycles')
+    variants = LaunchConfiguration('variants')
 
     # Two arms in the factory world, each with its own MoveIt instance.
     dual = IncludeLaunchDescription(
@@ -32,8 +33,10 @@ def generate_launch_description():
         package='ros_gz_bridge',
         executable='parameter_bridge',
         arguments=[
-            '/model/board/pose@geometry_msgs/msg/PoseStamped[gz.msgs.Pose',
-            '/model/board/cmd_vel@geometry_msgs/msg/Twist]gz.msgs.Twist',
+            *[f'/model/{v}/pose@geometry_msgs/msg/PoseStamped[gz.msgs.Pose'
+              for v in ('board_ok', 'board_missing_pad', 'board_bridge')],
+            *[f'/model/{v}/cmd_vel@geometry_msgs/msg/Twist]gz.msgs.Twist'
+              for v in ('board_ok', 'board_missing_pad', 'board_bridge')],
         ],
         output='screen',
     )
@@ -57,13 +60,17 @@ def generate_launch_description():
         package='fanuc_cr7ia_l_pipeline',
         executable='cell_manager.py',
         output='screen',
-        parameters=[{'cycles': cycles}],
+        parameters=[{'cycles': cycles, 'board_variants': variants}],
     )
 
     return LaunchDescription([
         DeclareLaunchArgument('headless', default_value='false'),
         DeclareLaunchArgument('cycles', default_value='0',
                               description='0 = run forever'),
+        DeclareLaunchArgument(
+            'variants',
+            default_value='board_ok,board_missing_pad,board_bridge',
+            description='Comma-separated board variants, cycled per board'),
         dual,
         camera_bridge,
         board_bridge,
