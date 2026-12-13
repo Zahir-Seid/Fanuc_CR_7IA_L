@@ -1,0 +1,248 @@
+#!/usr/bin/env python3
+"""Runs the two-arm factory cell.
+
+Cycle:
+  1. Drive the conveyor board to the inspection stop (closed loop on pose).
+  2. Wait for the inspection/decision pipeline to publish a SortCommand.
+  3. Arm A transfers the board from the stop to the handoff pedestal.
+  4. Arm B transfers it from the pedestal to the bin chosen by the command.
+  5. Teleport the board back to the belt infeed and repeat.
+
+Arm A is at world (0.35, -0.45) and arm B at (0.35, 0.45), both yaw 0, so a
+world point maps to an arm frame by subtracting the arm position.
+"""
+
+import subprocess
+import time
+
+import rclpy
+from rclpy.node import Node
+
+from fanuc_cr7ia_l_demo.pick_place import BINS, HOME, PickPlace, make_pose
+from fanuc_cr7ia_l_interfaces.msg import SortCommand
+from geometry_msgs.msg import PoseStamped, Twist
+
+# World coordinates (metres).
+BELT_START = (-0.02, 0.0, 0.504)
+STOP = (0.45, 0.0)
+BELT = (0.25, 0.0, 0.485, 0.7, 0.30, 0.03)   # x, y, z, sx, sy, sz
+PEDESTAL = (0.80, 0.0)
+PEDESTAL_TOP = 0.50
+BIN_POS = {
+    'accept': (0.75, 0.20),
+    'reject': (0.75, 0.45),
+    'review': (0.75, 0.70),
+}
+BIN_TOP = 0.50
+
+BOARD_HALF = 0.004
+GRASP_CLEAR = 0.005
+ARM_POS = {'a': (0.35, -0.45), 'b': (0.35, 0.45)}
+
+CONVEYOR_SPEED = 0.15
+STOP_TOLERANCE = 0.004
+
+
+class CellManager(Node):
+    def __init__(self):
+        super().__init__('cell_manager')
+        # Slower than the single-arm demo: the position interface lags at
+        # speed and the two arms must not trip the controller tolerances.
+        self.arm_a = PickPlace('arm_a_controller', namespace='a',
+                               velocity_scaling=0.05)
+        self.arm_b = PickPlace('arm_b_controller', namespace='b',
+                               velocity_scaling=0.05)
+
+        self.board_x = None
+        self.pending = None
+        self.board_at_stop = False
+
+        self.create_subscription(
+            PoseStamped, '/model/board/pose', self.on_board_pose, 10)
+        self.cmd_pub = self.create_publisher(
+            Twist, '/model/board/cmd_vel', 10)
+        self.create_subscription(
+            SortCommand, 'pcb/sort_command', self.on_sort_command, 10)
+
+        self.speed = float(self.declare_parameter(
+            'conveyor_speed', CONVEYOR_SPEED).value)
+        self.cycles = int(self.declare_parameter('cycles', 0).value)
+
+    # ---------------------------------------------------------------- inputs
+    def on_board_pose(self, msg):
+        self.board_x = msg.pose.position.x
+
+    def on_sort_command(self, msg):
+        if self.board_at_stop:
+            self.pending = msg
+
+    # ---------------------------------------------------------------- helpers
+    @staticmethod
+    def arm_pose(arm, world_xyz):
+        ax, ay = ARM_POS[arm]
+        return make_pose(world_xyz[0] - ax, world_xyz[1] - ay, world_xyz[2])
+
+    def spin(self, seconds):
+        end = time.monotonic() + seconds
+        while time.monotonic() < end:
+            rclpy.spin_once(self, timeout_sec=0.05)
+
+    def teleport_board(self, x, y, z):
+        request = (f'name: "board", position: {{x: {x}, y: {y}, z: {z}}}, '
+                   f'orientation: {{w: 1}}')
+        cmd = ['gz', 'service', '-s', '/world/factory/set_pose',
+               '--reqtype', 'gz.msgs.Pose', '--reptype', 'gz.msgs.Boolean',
+               '--timeout', '300', '--req', request]
+        try:
+            subprocess.run(cmd, check=True, capture_output=True, timeout=10)
+        except Exception as exc:  # noqa: BLE001 - keep the cycle going
+            self.get_logger().warning(f'board teleport failed: {exc}')
+        self.board_x = x
+
+    # ------------------------------------------------------------------ cell
+    def setup_cell(self):
+        for arm, name in ((self.arm_a, 'a'), (self.arm_b, 'b')):
+            arm.wait_until_ready(timeout=120.0)
+            # Start from the known-good, non-singular home configuration.
+            arm.plan_execute_joints(list(HOME), f'{name} home')
+            self.get_logger().info(f'arm {name} ready')
+
+        # Collision objects: the belt and pedestal for both, the bins for B.
+        for arm in (self.arm_a, self.arm_b):
+            scene = arm_scene(self, arm, [BELT, (*PEDESTAL, PEDESTAL_TOP / 2,
+                                               0.12, 0.12, PEDESTAL_TOP)])
+            arm.apply_scene(scene)
+        scene = arm_scene(self, self.arm_b, [
+            (BIN_POS[name][0], BIN_POS[name][1], BIN_TOP - 0.015,
+             0.16, 0.16, 0.03) for name in BINS])
+        self.arm_b.apply_scene(scene)
+
+    def drive_to_stop(self):
+        self.board_at_stop = False
+        self.pending = None
+        self.get_logger().info('conveyor: driving board to the stop')
+        deadline = time.monotonic() + 30.0
+        while time.monotonic() < deadline:
+            rclpy.spin_once(self, timeout_sec=0.02)
+            cmd = Twist()
+            if (self.board_x is not None
+                    and self.board_x >= STOP[0] - STOP_TOLERANCE):
+                self.cmd_pub.publish(cmd)
+                self.board_at_stop = True
+                self.get_logger().info(
+                    f'conveyor: board at x={self.board_x:.3f}')
+                return
+            cmd.linear.x = self.speed
+            self.cmd_pub.publish(cmd)
+        self.cmd_pub.publish(Twist())
+        raise RuntimeError('conveyor: board did not reach the stop')
+
+    def wait_for_decision(self, timeout=30.0):
+        # Let the inspector produce fresh results for the stopped board.
+        self.spin(1.5)
+        deadline = time.monotonic() + timeout
+        while time.monotonic() < deadline:
+            rclpy.spin_once(self, timeout_sec=0.1)
+            if self.pending is not None:
+                cmd = self.pending
+                self.pending = None
+                self.get_logger().info(
+                    f'decision: {cmd.board_id} -> {cmd.bin} ({cmd.reason})')
+                return cmd.bin
+        raise RuntimeError('no sort command received')
+
+    def transfer(self, arm, name, pick_world, place_world, pick_board_z,
+                 place_board_z, approach=0.10):
+        pick_grasp = pick_board_z + BOARD_HALF + GRASP_CLEAR
+        place_grasp = place_board_z + BOARD_HALF + GRASP_CLEAR
+        pick_pre = (pick_world[0], pick_world[1], pick_grasp + approach)
+        place_pre = (place_world[0], place_world[1], place_grasp + approach)
+
+        arm.goto_pose(self.arm_pose(name, pick_pre), f'{name} pre-pick')
+        arm.goto_pose(self.arm_pose(name, (*pick_world[:2], pick_grasp)),
+                      f'{name} grasp')
+        arm.attach_board()
+        arm.goto_pose(self.arm_pose(name, pick_pre), f'{name} lift')
+        arm.goto_pose(self.arm_pose(name, place_pre), f'{name} pre-place')
+        arm.goto_pose(self.arm_pose(name, (*place_world[:2], place_grasp)),
+                      f'{name} place')
+        arm.detach_board(place_world[0] - ARM_POS[name][0],
+                         place_world[1] - ARM_POS[name][1], place_board_z)
+        arm.goto_pose(self.arm_pose(name, place_pre), f'{name} retreat')
+
+    def run_cycle(self, number):
+        self.get_logger().info(f'--- cycle {number} ---')
+        self.teleport_board(*BELT_START)
+        self.spin(0.5)
+        self.drive_to_stop()
+        bin_name = self.wait_for_decision()
+
+        # A: stop -> pedestal.
+        self.transfer(self.arm_a, 'a', (*STOP, 0.0),
+                      (*PEDESTAL, 0.0), board_z_on_belt(), PEDESTAL_TOP)
+        self.teleport_board(PEDESTAL[0], PEDESTAL[1],
+                            PEDESTAL_TOP + BOARD_HALF)
+
+        # B: pedestal -> bin.
+        self.transfer(self.arm_b, 'b', (*PEDESTAL, 0.0),
+                      (*BIN_POS[bin_name], 0.0), PEDESTAL_TOP, BIN_TOP)
+        self.teleport_board(BIN_POS[bin_name][0], BIN_POS[bin_name][1],
+                            BIN_TOP + BOARD_HALF)
+        self.get_logger().info(f'cycle {number} sorted into {bin_name}')
+
+    def run(self):
+        self.setup_cell()
+        number = 1
+        while rclpy.ok() and (self.cycles == 0 or number <= self.cycles):
+            try:
+                self.run_cycle(number)
+            except Exception as exc:  # noqa: BLE001 - keep the cell alive
+                self.get_logger().error(f'cycle {number} failed: {exc}')
+                self.cmd_pub.publish(Twist())
+            number += 1
+
+
+def board_z_on_belt():
+    # Belt top at 0.5.
+    return 0.5 + BOARD_HALF
+
+
+def arm_scene(node, arm, boxes):
+    """PlanningScene with `boxes` (world x,y,z,sx,sy,sz) in the arm frame."""
+    from moveit_msgs.msg import CollisionObject, PlanningScene
+    from shape_msgs.msg import SolidPrimitive
+    from geometry_msgs.msg import Quaternion
+
+    scene = PlanningScene()
+    scene.is_diff = True
+    for i, (x, y, z, sx, sy, sz) in enumerate(boxes):
+        prim = SolidPrimitive()
+        prim.type = SolidPrimitive.BOX
+        prim.dimensions = [sx, sy, sz]
+        obj = CollisionObject()
+        obj.header.frame_id = 'base_link'
+        obj.id = f'cell_{arm.ns.strip("/")}_{i}'
+        obj.primitives.append(prim)
+        pose = node.arm_pose(arm.ns.strip('/'), (x, y, z))
+        pose.orientation = Quaternion(w=1.0)
+        obj.primitive_poses.append(pose)
+        obj.operation = CollisionObject.ADD
+        scene.world.collision_objects.append(obj)
+    return scene
+
+
+def main():
+    rclpy.init()
+    node = CellManager()
+    try:
+        node.run()
+    except KeyboardInterrupt:
+        pass
+    finally:
+        node.cmd_pub.publish(Twist())
+        node.destroy_node()
+        rclpy.shutdown()
+
+
+if __name__ == '__main__':
+    main()
