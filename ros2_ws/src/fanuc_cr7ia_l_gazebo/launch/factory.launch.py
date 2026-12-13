@@ -2,7 +2,9 @@ import os
 
 from ament_index_python.packages import get_package_share_directory
 from launch import LaunchDescription
-from launch.actions import DeclareLaunchArgument, IncludeLaunchDescription
+from launch.actions import (
+    DeclareLaunchArgument, IncludeLaunchDescription, TimerAction,
+)
 from launch.conditions import IfCondition
 from launch.launch_description_sources import PythonLaunchDescriptionSource
 from launch.substitutions import LaunchConfiguration
@@ -45,8 +47,10 @@ def generate_launch_description():
         package='ros_gz_bridge',
         executable='parameter_bridge',
         arguments=[
-            '/model/board/pose@geometry_msgs/msg/PoseStamped[gz.msgs.Pose',
-            '/model/board/cmd_vel@geometry_msgs/msg/Twist]gz.msgs.Twist',
+            *[f'/model/{v}/pose@geometry_msgs/msg/PoseStamped[gz.msgs.Pose'
+              for v in ('board_ok', 'board_missing_pad', 'board_bridge')],
+            *[f'/model/{v}/cmd_vel@geometry_msgs/msg/Twist]gz.msgs.Twist'
+              for v in ('board_ok', 'board_missing_pad', 'board_bridge')],
         ],
         output='screen',
     )
