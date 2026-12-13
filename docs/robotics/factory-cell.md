@@ -19,7 +19,7 @@ conveyor, two arms (inspection handler + sorter) and camera-driven inspection.
 | Stage | State |
 | --- | --- |
 | 1. Factory world + conveyor + camera + arm | done (`factory.launch.py`) |
-| 2. Camera-fed inspection | partially: frames arrive and the OpenCV backend runs on them; pad count on the render (9 visible) does not yet match the model (12) |
+| 2. Camera-fed inspection | done: closed-loop belt drive, camera aligned with the stop, 12/12 pads, PASS at confidence 1.0 on live frames |
 | 3. Second arm (namespaced duplicate) | not started |
 | 4. Cell manager orchestration | not started |
 
@@ -34,8 +34,12 @@ conveyor, two arms (inspection handler + sorter) and camera-driven inspection.
 
 ## Next steps
 
-1. Closed-loop belt drive node (drive until the board reaches the stop point).
-2. Calibrate the inspection on rendered frames (expected pad count, HSV
-   range, minimum confidence) or make them parameters.
-3. Add the second arm as a namespaced duplicate (own controllers, MoveIt).
-4. Cell manager: conveyor -> A inspects -> handoff -> B sorts.
+1. Add the second arm as a namespaced duplicate (own controllers, MoveIt).
+2. Cell manager: conveyor -> A inspects -> handoff -> B sorts.
+
+## Notes
+
+- A stale `gz sim` process from a killed launch keeps serving the old
+  world; kill it before relaunching or changes silently do not apply.
+- The rendered pad grid needs the camera on the board axis; a 5 cm offset
+  cuts the fourth row from the frame.
