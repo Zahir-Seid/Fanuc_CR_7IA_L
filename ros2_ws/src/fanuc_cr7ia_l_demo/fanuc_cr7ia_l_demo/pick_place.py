@@ -237,6 +237,23 @@ class PickPlace(Node):
         self.apply_scene(scene)
         self.get_logger().info('PCB attached to tcp (virtual suction)')
 
+    def clear_attached(self):
+        """Remove the attached board from this arm's planning scene.
+
+        Unlike detach_board it does not put the board back into the world,
+        which is what recovery wants after a failed transfer.
+        """
+        scene = PlanningScene()
+        scene.is_diff = True
+        attached = AttachedCollisionObject()
+        attached.link_name = 'tcp'
+        attached.object.header.frame_id = 'base_link'
+        attached.object.id = BOARD_ID
+        attached.object.operation = CollisionObject.REMOVE
+        scene.robot_state.is_diff = True
+        scene.robot_state.attached_collision_objects.append(attached)
+        self.apply_scene(scene)
+
     def detach_board(self, bin_x, bin_y, z=None):
         if z is None:
             z = BOARD_CENTER_Z

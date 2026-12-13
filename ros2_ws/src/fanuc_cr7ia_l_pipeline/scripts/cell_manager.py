@@ -193,8 +193,39 @@ class CellManager(Node):
                 return cmd.bin
         raise RuntimeError('no sort command received')
 
+    def recover_arm(self, arm, name, pick_world, pick_board_z):
+        """Clear the arm after a failed transfer and return it home."""
+        try:
+            arm.clear_attached()
+        except Exception as exc:  # noqa: BLE001
+            self.get_logger().warning(f'{name} recovery: clear failed: {exc}')
+        # Put the board back at the pick point so the next attempt starts clean.
+        self.set_board_pose(self.active_board, pick_world[0], pick_world[1],
+                            pick_board_z)
+        try:
+            arm.plan_execute_joints(list(HOME), f'{name} recovery home')
+        except Exception as exc:  # noqa: BLE001
+            self.get_logger().error(f'{name} recovery home failed: {exc}')
+
+    def transfer_with_retry(self, arm, name, pick_world, place_world,
+                            pick_board_z, place_board_z, attempts=2):
+        last = None
+        for attempt in range(1, attempts + 1):
+            try:
+                self.transfer(arm, name, pick_world, place_world,
+                              pick_board_z, place_board_z)
+                return
+            except Exception as exc:  # noqa: BLE001 - retry then report
+                last = exc
+                self.get_logger().warning(
+                    f'{name} transfer attempt {attempt}/{attempts} failed: '
+                    f'{exc}')
+                if attempt < attempts:
+                    self.recover_arm(arm, name, pick_world, pick_board_z)
+        raise RuntimeError(f'{name} transfer failed: {last}')
+
     def transfer(self, arm, name, pick_world, place_world, pick_board_z,
-                 place_board_z, approach=0.10):
+                 place_board_z, approach=0.10, add_to_world=False):
         pick_grasp = pick_board_z + BOARD_HALF + GRASP_CLEAR
         place_grasp = place_board_z + BOARD_HALF + GRASP_CLEAR
         pick_pre = (pick_world[0], pick_world[1], pick_grasp + approach)
@@ -208,8 +239,13 @@ class CellManager(Node):
         arm.goto_pose(self.arm_pose(name, place_pre), f'{name} pre-place')
         arm.goto_pose(self.arm_pose(name, (*place_world[:2], place_grasp)),
                       f'{name} place')
-        arm.detach_board(place_world[0] - ARM_POS[name][0],
-                         place_world[1] - ARM_POS[name][1], place_board_z)
+        if add_to_world:
+            arm.detach_board(place_world[0] - ARM_POS[name][0],
+                             place_world[1] - ARM_POS[name][1], place_board_z)
+        else:
+            # No lingering world copy: it collided with the pedestal in the
+            # next cycle's start-state check.
+            arm.clear_attached()
         arm.goto_pose(self.arm_pose(name, place_pre), f'{name} retreat')
 
     def run_cycle(self, number):
@@ -221,14 +257,16 @@ class CellManager(Node):
         bin_name = self.wait_for_decision()
 
         # A: stop -> pedestal.
-        self.transfer(self.arm_a, 'a', (*STOP, 0.0),
-                      (*PEDESTAL, 0.0), board_z_on_belt(), PEDESTAL_TOP)
+        self.transfer_with_retry(self.arm_a, 'a', (*STOP, 0.0),
+                                 (*PEDESTAL, 0.0), board_z_on_belt(),
+                                 PEDESTAL_TOP)
         self.teleport_board(PEDESTAL[0], PEDESTAL[1],
                             PEDESTAL_TOP + BOARD_HALF)
 
         # B: pedestal -> bin.
-        self.transfer(self.arm_b, 'b', (*PEDESTAL, 0.0),
-                      (*BIN_POS[bin_name], 0.0), PEDESTAL_TOP, BIN_TOP)
+        self.transfer_with_retry(self.arm_b, 'b', (*PEDESTAL, 0.0),
+                                 (*BIN_POS[bin_name], 0.0), PEDESTAL_TOP,
+                                 BIN_TOP)
         self.teleport_board(BIN_POS[bin_name][0], BIN_POS[bin_name][1],
                             BIN_TOP + BOARD_HALF)
         self.get_logger().info(f'cycle {number} sorted into {bin_name}')
