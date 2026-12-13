@@ -21,7 +21,7 @@ conveyor, two arms (inspection handler + sorter) and camera-driven inspection.
 | 1. Factory world + conveyor + camera + arm | done (`factory.launch.py`) |
 | 2. Camera-fed inspection | done: closed-loop belt drive, camera aligned with the stop, 12/12 pads, PASS at confidence 1.0 on live frames |
 | 3. Second arm (namespaced duplicate) | done: `dual_arm.launch.py` (sim) and `dual_moveit.launch.py` (MoveIt per arm) |
-| 4. Cell manager orchestration | not started |
+| 4. Cell manager orchestration | done: one full cycle (conveyor -> inspect -> A -> pedestal -> B -> bin) in Gazebo |
 
 ## Findings
 
@@ -34,8 +34,14 @@ conveyor, two arms (inspection handler + sorter) and camera-driven inspection.
 
 ## Next steps
 
-1. Cell manager: conveyor -> A inspects -> handoff -> B sorts. Needs a
-   handoff pedestal in the world and a two-arm orchestration node.
+The core cell runs end to end (`cell.launch.py`, one cycle validated).
+Remaining polish:
+
+1. Continuous multi-cycle run and failure recovery (retry a failed transfer).
+2. Defective boards: the carrier is always PASS today, so every board goes
+   to accept; feed variants (missing pad, bridge, blurred) to exercise all
+   three bins.
+3. Vision-guided picking (below).
 
 ## Later work (TODO)
 
@@ -69,3 +75,8 @@ conveyor, two arms (inspection handler + sorter) and camera-driven inspection.
   world; kill it before relaunching or changes silently do not apply.
 - The rendered pad grid needs the camera on the board axis; a 5 cm offset
   cuts the fourth row from the frame.
+- Belt height matters: at 0.23 m the wrist was nearly singular
+  (`|sin q5| = 0.14`) and IK failed; the cell now works at 0.5 m
+  (`|sin q5| = 0.72`).
+- The position-only controller lags at speed, so the cell moves at 5% speed
+  and the controller allows a 0.25 rad goal error with a 2 s settle window.
