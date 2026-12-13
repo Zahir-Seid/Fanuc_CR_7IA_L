@@ -56,7 +56,12 @@
   <gazebo>
     <plugin filename="gz_ros2_control-system"
             name="gz_ros2_control::GazeboSimROS2ControlPlugin">
-      <parameters>$(find fanuc_cr7ia_l_description)/config/ros2_controllers.yaml</parameters>
+      <parameters>$(arg controllers_yaml)</parameters>
+      <xacro:if value="${'$(arg ros_namespace)' != ''}">
+        <ros>
+          <namespace>$(arg ros_namespace)</namespace>
+        </ros>
+      </xacro:if>
     </plugin>
   </gazebo>
 

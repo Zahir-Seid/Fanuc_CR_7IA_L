@@ -1,0 +1,87 @@
+/a/controller_manager:
+  ros__parameters:
+    update_rate: 100  # Hz
+    use_sim_time: true
+
+    joint_state_broadcaster:
+      type: joint_state_broadcaster/JointStateBroadcaster
+
+    joint_trajectory_controller:
+      type: joint_trajectory_controller/JointTrajectoryController
+
+/a/joint_trajectory_controller:
+  ros__parameters:
+    joints:
+      - joint_1
+      - joint_2
+      - joint_3
+      - joint_4
+      - joint_5
+      - joint_6
+    command_interfaces:
+      - position
+    state_interfaces:
+      - position
+      - velocity
+    allow_partial_joints_goal: true
+    open_loop_control: false
+    # Cubic splines overshoot the waypoints on this arm (joint 5 swung from
+    # 1.08 up to 1.17 on the way to 0.71 and tripped the path tolerance).
+    # `none` follows the planned points directly.
+    interpolation_method: none
+    constraints:
+      stopped_velocity_tolerance: 0.05
+      # Allow the position-only Gazebo interface to settle at the goal.
+      goal_time: 1.0
+      # Gazebo's position interface lags the reference by up to ~0.22 rad on
+      # the wrist at PTP speed, so 0.2 rad aborts valid motions.
+      joint_1: { trajectory: 0.3, goal: 0.15 }
+      joint_2: { trajectory: 0.3, goal: 0.15 }
+      joint_3: { trajectory: 0.3, goal: 0.15 }
+      joint_4: { trajectory: 0.3, goal: 0.15 }
+      joint_5: { trajectory: 0.3, goal: 0.15 }
+      joint_6: { trajectory: 0.3, goal: 0.15 }
+
+/b/controller_manager:
+  ros__parameters:
+    update_rate: 100  # Hz
+    use_sim_time: true
+
+    joint_state_broadcaster:
+      type: joint_state_broadcaster/JointStateBroadcaster
+
+    joint_trajectory_controller:
+      type: joint_trajectory_controller/JointTrajectoryController
+
+/b/joint_trajectory_controller:
+  ros__parameters:
+    joints:
+      - joint_1
+      - joint_2
+      - joint_3
+      - joint_4
+      - joint_5
+      - joint_6
+    command_interfaces:
+      - position
+    state_interfaces:
+      - position
+      - velocity
+    allow_partial_joints_goal: true
+    open_loop_control: false
+    # Cubic splines overshoot the waypoints on this arm (joint 5 swung from
+    # 1.08 up to 1.17 on the way to 0.71 and tripped the path tolerance).
+    # `none` follows the planned points directly.
+    interpolation_method: none
+    constraints:
+      stopped_velocity_tolerance: 0.05
+      # Allow the position-only Gazebo interface to settle at the goal.
+      goal_time: 1.0
+      # Gazebo's position interface lags the reference by up to ~0.22 rad on
+      # the wrist at PTP speed, so 0.2 rad aborts valid motions.
+      joint_1: { trajectory: 0.3, goal: 0.15 }
+      joint_2: { trajectory: 0.3, goal: 0.15 }
+      joint_3: { trajectory: 0.3, goal: 0.15 }
+      joint_4: { trajectory: 0.3, goal: 0.15 }
+      joint_5: { trajectory: 0.3, goal: 0.15 }
+      joint_6: { trajectory: 0.3, goal: 0.15 }
