@@ -34,14 +34,17 @@ conveyor, two arms (inspection handler + sorter) and camera-driven inspection.
 
 ## Next steps
 
-The core cell runs end to end (`cell.launch.py`, one cycle validated).
+The core cell runs end to end (`cell.launch.py`). Board variants now
+exercise all bins (`variants:=board_ok,board_missing_pad,board_bridge`).
+A failed transfer is retried once after clearing the attachment and
+returning the arm home.
+
+Validated: three consecutive cycles sorted `board_ok -> accept`,
+`board_missing_pad -> reject` and `board_bridge -> reject`.
+
 Remaining polish:
 
-1. Continuous multi-cycle run and failure recovery (retry a failed transfer).
-2. Defective boards: the carrier is always PASS today, so every board goes
-   to accept; feed variants (missing pad, bridge, blurred) to exercise all
-   three bins.
-3. Vision-guided picking (below).
+1. Vision-guided picking (below).
 
 ## Later work (TODO)
 
