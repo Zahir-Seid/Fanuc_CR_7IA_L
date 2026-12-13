@@ -68,7 +68,7 @@ def generate_launch_description():
         executable='conveyor_driver.py',
         output='screen',
         condition=IfCondition(drive),
-        parameters=[{'stop_x': 0.95, 'speed': 0.15}],
+        parameters=[{'stop_x': 0.45, 'speed': 0.15}],
     )
 
     return LaunchDescription([
