@@ -20,7 +20,7 @@ conveyor, two arms (inspection handler + sorter) and camera-driven inspection.
 | --- | --- |
 | 1. Factory world + conveyor + camera + arm | done (`factory.launch.py`) |
 | 2. Camera-fed inspection | done: closed-loop belt drive, camera aligned with the stop, 12/12 pads, PASS at confidence 1.0 on live frames |
-| 3. Second arm (namespaced duplicate) | not started |
+| 3. Second arm (namespaced duplicate) | done: `dual_arm.launch.py` (sim) and `dual_moveit.launch.py` (MoveIt per arm) |
 | 4. Cell manager orchestration | not started |
 
 ## Findings
@@ -34,8 +34,20 @@ conveyor, two arms (inspection handler + sorter) and camera-driven inspection.
 
 ## Next steps
 
-1. Add the second arm as a namespaced duplicate (own controllers, MoveIt).
-2. Cell manager: conveyor -> A inspects -> handoff -> B sorts.
+1. Cell manager: conveyor -> A inspects -> handoff -> B sorts. Needs a
+   handoff pedestal in the world and a two-arm orchestration node.
+
+## Multi-arm setup
+
+- Each arm runs its own `controller_manager` in a namespace (`/a`, `/b`)
+  via the `ros_namespace` xacro argument; `ros2_controllers_dual.yaml`
+  holds the namespaced controller parameters.
+- TF and joint states are namespaced, so each arm's MoveIt instance sees
+  only its own transforms.
+- `dual_arm.launch.py`: two arms in the factory world with independent
+  controllers. `dual_moveit.launch.py`: adds one `move_group` per arm.
+- Verified: a command to A leaves B untouched, and both execute MoveIt
+  joint goals independently.
 
 ## Notes
 
