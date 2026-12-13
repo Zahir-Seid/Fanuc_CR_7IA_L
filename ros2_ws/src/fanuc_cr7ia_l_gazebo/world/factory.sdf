@@ -129,6 +129,14 @@
       <plugin filename="gz-sim-velocity-control-system" name="gz::sim::systems::VelocityControl">
         <initial_linear>0 0 0</initial_linear>
       </plugin>
+      <plugin filename="gz-sim-pose-publisher-system" name="gz::sim::systems::PosePublisher">
+        <publish_link_pose>true</publish_link_pose>
+        <publish_visual_pose>false</publish_visual_pose>
+        <publish_collision_pose>false</publish_collision_pose>
+        <publish_nested_model_pose>true</publish_nested_model_pose>
+        <use_pose_vector_msg>false</use_pose_vector_msg>
+        <update_frequency>50</update_frequency>
+      </plugin>
     </model>
 
     <!-- Inspection camera looking straight down at the conveyor stop point. -->
@@ -140,7 +148,7 @@
           <material><ambient>0.4 0.4 0.45 1</ambient></material></visual>
       </link>
       <link name="cam">
-        <pose>1.0 0 0.55 0 1.5708 0</pose>
+        <pose>0.95 0 0.55 0 1.5708 0</pose>
         <sensor name="camera" type="camera">
           <update_rate>10</update_rate>
           <topic>camera/image</topic>
