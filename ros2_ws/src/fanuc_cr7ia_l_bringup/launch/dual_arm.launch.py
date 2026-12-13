@@ -102,7 +102,7 @@ def generate_launch_description():
     )
 
     a_actions, a_spawners = _robot_actions('a', 'robot_a', 0.35, -0.45, 0.0, 3.0)
-    b_actions, b_spawners = _robot_actions('b', 'robot_b', 0.35, 0.45, 3.14159, 3.0)
+    b_actions, b_spawners = _robot_actions('b', 'robot_b', 0.35, 0.45, 0.0, 3.0)
 
     return LaunchDescription([
         DeclareLaunchArgument('use_sim_time', default_value='true'),
