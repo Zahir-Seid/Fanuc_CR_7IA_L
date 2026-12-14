@@ -5,7 +5,6 @@ from launch import LaunchDescription
 from launch.actions import (
     DeclareLaunchArgument, IncludeLaunchDescription, TimerAction,
 )
-from launch.conditions import IfCondition
 from launch.launch_description_sources import PythonLaunchDescriptionSource
 from launch.substitutions import LaunchConfiguration
 from launch_ros.actions import Node
@@ -16,7 +15,6 @@ def generate_launch_description():
 
     headless = LaunchConfiguration('headless')
     use_rviz = LaunchConfiguration('use_rviz')
-    drive = LaunchConfiguration('drive')
 
     simulation = IncludeLaunchDescription(
         PythonLaunchDescriptionSource(
@@ -67,22 +65,11 @@ def generate_launch_description():
         }],
     )
 
-    conveyor = Node(
-        package='fanuc_cr7ia_l_pipeline',
-        executable='conveyor_driver.py',
-        output='screen',
-        condition=IfCondition(drive),
-        parameters=[{'stop_x': 0.45, 'speed': 0.15}],
-    )
-
     return LaunchDescription([
         DeclareLaunchArgument('headless', default_value='false'),
         DeclareLaunchArgument('use_rviz', default_value='false'),
-        DeclareLaunchArgument('drive', default_value='true',
-                              description='Run the board to the inspection stop'),
         simulation,
         camera_bridge,
         board_bridge,
-        conveyor,
         inspection,
     ])
