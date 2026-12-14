@@ -12,7 +12,7 @@ Arm A is at world (0.35, -0.45) and arm B at (0.35, 0.45), both yaw 0, so a
 world point maps to an arm frame by subtracting the arm position.
 """
 
-import os
+import math
 import subprocess
 import time
 
@@ -24,21 +24,22 @@ from fanuc_cr7ia_l_interfaces.msg import SortCommand
 from geometry_msgs.msg import PoseStamped, Twist
 
 # World coordinates (metres).
-BELT_START = (-0.02, 0.0, 0.504)
-STOP = (0.45, 0.0)
-BELT = (0.25, 0.0, 0.485, 0.7, 0.30, 0.03)   # x, y, z, sx, sy, sz
-PEDESTAL = (0.80, 0.0)
+BELT_START = (-0.70, 0.0, 0.504)
+STOP = (0.35, 0.75)          # inspection stop (x, y)
+CORNER = (0.2, 0.15)         # belt corner arc centre
+CORNER_RADIUS = 0.15         # belt centreline radius in the corner
+PEDESTAL = (0.35, 1.25)
 PEDESTAL_TOP = 0.50
 BIN_POS = {
-    'accept': (0.75, 0.20),
-    'reject': (0.75, 0.45),
-    'review': (0.75, 0.70),
+    'accept': (1.10, 0.55),
+    'reject': (1.10, 0.80),
+    'review': (1.10, 1.05),
 }
 BIN_TOP = 0.50
 
 BOARD_HALF = 0.004
 GRASP_CLEAR = 0.005
-ARM_POS = {'a': (0.35, -0.45), 'b': (0.35, 0.45)}
+ARM_POS = {'a': (-0.10, 0.80), 'b': (0.80, 0.80)}
 
 CONVEYOR_SPEED = 0.15
 BOARD_VARIANTS = ['board_ok', 'board_missing_pad', 'board_bridge']
@@ -56,6 +57,7 @@ class CellManager(Node):
                                velocity_scaling=0.05)
 
         self.board_x = None
+        self.board_xy = {}
         self.pending = None
         self.board_at_stop = False
 
@@ -82,14 +84,34 @@ class CellManager(Node):
     # ---------------------------------------------------------------- inputs
     def on_board_pose(self, msg, variant):
         self.board_poses[variant] = msg.pose.position.x
+        self.board_xy[variant] = (msg.pose.position.x, msg.pose.position.y)
         if variant == self.active_board:
             self.board_x = msg.pose.position.x
 
-    def publish_cmd(self, linear_x):
+    def publish_cmd(self, vx, vy=0.0):
         if self.active_board is not None:
             cmd = Twist()
-            cmd.linear.x = linear_x
+            cmd.linear.x = vx
+            cmd.linear.y = vy
             self.cmd_pubs[self.active_board].publish(cmd)
+
+    def path_waypoints(self):
+        """Carrot points along the L-shaped belt centreline."""
+        points = []
+        x = BELT_START[0]
+        while x < CORNER[0] - 1e-6:
+            points.append((x, 0.0))
+            x += 0.02
+        for k in range(1, 11):
+            angle = -math.pi / 2 + (math.pi / 2) * k / 10
+            points.append((CORNER[0] + CORNER_RADIUS * math.cos(angle),
+                           CORNER[1] + CORNER_RADIUS * math.sin(angle)))
+        y = CORNER[1]
+        while y < STOP[1]:
+            points.append((CORNER[0] + CORNER_RADIUS, y))
+            y += 0.02
+        points.append((CORNER[0] + CORNER_RADIUS, STOP[1]))
+        return points
 
     def on_sort_command(self, msg):
         if self.board_at_stop:
@@ -121,15 +143,18 @@ class CellManager(Node):
             self.board_x = x
 
     def activate_board(self, variant):
+        self.active_board = variant
         for i, other in enumerate(BOARD_VARIANTS):
             if other == variant:
                 self.set_board_pose(other, *BELT_START)
             else:
                 # Park inactive variants on the floor, away from the cell.
                 self.set_board_pose(other, i * 0.3, 5.0, 0.004)
-        self.active_board = variant
         self.board_x = BELT_START[0]
-        self.get_logger().info(f'active board: {variant}')
+        # Pose feedback lags, so just give the teleport time to apply.
+        self.spin(1.0)
+        self.get_logger().info(
+            f'active board: {variant} at {self.board_xy.get(variant)}')
 
     def teleport_board(self, x, y, z):
         request = (f'name: "{self.active_board}", position: {{x: {x}, y: {y}, z: {z}}}, '
@@ -153,8 +178,10 @@ class CellManager(Node):
 
         # Collision objects: the belt and pedestal for both, the bins for B.
         for arm in (self.arm_a, self.arm_b):
-            scene = arm_scene(self, arm, [BELT, (*PEDESTAL, PEDESTAL_TOP / 2,
-                                               0.12, 0.12, PEDESTAL_TOP)])
+            # The belt is deliberately not a collision object: the arm must
+            # reach over it to pick, and its surface is below every path.
+            scene = arm_scene(self, arm, [
+                (*PEDESTAL, PEDESTAL_TOP / 2, 0.12, 0.12, PEDESTAL_TOP)])
             arm.apply_scene(scene)
         scene = arm_scene(self, self.arm_b, [
             (BIN_POS[name][0], BIN_POS[name][1], BIN_TOP - 0.015,
@@ -162,22 +189,33 @@ class CellManager(Node):
         self.arm_b.apply_scene(scene)
 
     def drive_to_stop(self):
+        """Drive the board along the belt path at constant speed.
+
+        Timed rather than pose-driven: the bridged Gazebo pose lags by
+        several seconds, and the VelocityControl system follows the
+        commanded velocity closely, so open-loop timing is the reliable
+        option. The world runs at real-time factor 1.
+        """
         self.board_at_stop = False
         self.pending = None
+        waypoints = self.path_waypoints()
+        # Trim the end so the final commanded velocity does not overshoot.
+        waypoints[-1] = (waypoints[-1][0], STOP[1] - 0.015)
         self.get_logger().info('conveyor: driving board to the stop')
-        deadline = time.monotonic() + 30.0
-        while time.monotonic() < deadline:
-            rclpy.spin_once(self, timeout_sec=0.02)
-            if (self.board_x is not None
-                    and self.board_x >= STOP[0] - STOP_TOLERANCE):
-                self.publish_cmd(0.0)
-                self.board_at_stop = True
-                self.get_logger().info(
-                    f'conveyor: board at x={self.board_x:.3f}')
-                return
-            self.publish_cmd(self.speed)
+        for i in range(1, len(waypoints)):
+            dx = waypoints[i][0] - waypoints[i - 1][0]
+            dy = waypoints[i][1] - waypoints[i - 1][1]
+            segment = math.hypot(dx, dy)
+            if segment < 1e-6:
+                continue
+            t0 = time.monotonic()
+            while time.monotonic() - t0 < segment / self.speed:
+                self.publish_cmd(self.speed * dx / segment,
+                                 self.speed * dy / segment)
+                rclpy.spin_once(self, timeout_sec=0.02)
         self.publish_cmd(0.0)
-        raise RuntimeError('conveyor: board did not reach the stop')
+        self.board_at_stop = True
+        self.get_logger().info('conveyor: board at the stop')
 
     def wait_for_decision(self, timeout=30.0):
         # Let the inspector produce fresh results for the stopped board.
