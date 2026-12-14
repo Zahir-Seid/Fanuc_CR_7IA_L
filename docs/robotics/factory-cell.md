@@ -60,6 +60,20 @@ Remaining polish:
   Note: the conveyor driver currently uses Gazebo ground truth
   (`/model/board/pose`); the vision estimate is the honest alternative.
 
+## Cell layout
+
+The belt is L-shaped: an infeed leg along +x, a round quarter-turn corner,
+and an outfeed leg along +y with the inspection stop. The two arms stand on
+opposite sides of the outfeed (0.9 m apart) with the handoff pedestal past
+the belt end and the bins beside arm B.
+
+The board is driven along the path by timed velocity commands
+(`VelocityControl` follows the commanded velocity closely). This is
+deliberate: the bridged Gazebo pose lags by several seconds, so a
+pose-closed drive steers on stale data. The world uses
+`real_time_factor 1.0`; with the default "as fast as possible" the wall-clock
+timing would overshoot.
+
 ## Multi-arm setup
 
 - Each arm runs its own `controller_manager` in a namespace (`/a`, `/b`)
