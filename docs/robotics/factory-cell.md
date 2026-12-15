@@ -46,6 +46,20 @@ Remaining polish:
 
 1. Vision-guided picking (below).
 
+## Vacuum attachment (investigated, deferred)
+
+Gazebo's `detachable-joint` system can weld a board to the vacuum plate
+(`parent_link` = `link_6`, since the fixed vacuum plate link is lumped into
+it during SDF conversion). The plugins initialize and their attach/detach
+topics work, but with them present the wrist joint (J5) could not track its
+trajectories - the arm stalled around 0.5 rad behind the reference - so they
+were reverted. The grasp stays a MoveIt planning-scene attachment.
+
+Findings worth keeping:
+- `vacuum_plate` is not a Gazebo link (fixed-joint lumping); use `link_6`.
+- the vacuum plate hangs ~55 mm below `tcp`; `SUCTION_OFFSET` accounts for it.
+- J5 tracking is the sensitive joint in Gazebo (position-only interface).
+
 ## Later work (TODO)
 
 - **Vision-guided picking.** The arm should find the PCB from the camera,
