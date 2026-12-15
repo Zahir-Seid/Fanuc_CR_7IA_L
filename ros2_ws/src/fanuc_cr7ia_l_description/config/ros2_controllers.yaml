@@ -32,12 +32,12 @@ joint_trajectory_controller:
     constraints:
       stopped_velocity_tolerance: 0.05
       # Allow the position-only Gazebo interface to settle at the goal.
-      goal_time: 2.0
+      goal_time: 5.0
       # Gazebo's position interface lags the reference by up to ~0.22 rad on
       # the wrist at PTP speed, so 0.2 rad aborts valid motions.
-      joint_1: { trajectory: 0.3, goal: 0.25 }
-      joint_2: { trajectory: 0.3, goal: 0.25 }
-      joint_3: { trajectory: 0.3, goal: 0.25 }
-      joint_4: { trajectory: 0.3, goal: 0.25 }
-      joint_5: { trajectory: 0.3, goal: 0.25 }
-      joint_6: { trajectory: 0.3, goal: 0.25 }
+      joint_1: { trajectory: 0.5, goal: 0.25 }
+      joint_2: { trajectory: 0.5, goal: 0.25 }
+      joint_3: { trajectory: 0.5, goal: 0.25 }
+      joint_4: { trajectory: 0.5, goal: 0.25 }
+      joint_5: { trajectory: 0.5, goal: 0.25 }
+      joint_6: { trajectory: 0.5, goal: 0.25 }

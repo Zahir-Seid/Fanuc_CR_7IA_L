@@ -19,7 +19,9 @@ import time
 import rclpy
 from rclpy.node import Node
 
-from fanuc_cr7ia_l_demo.pick_place import BINS, HOME, PickPlace, make_pose
+from fanuc_cr7ia_l_demo.pick_place import (
+    BINS, HOME, SUCTION_OFFSET, PickPlace, make_pose,
+)
 from fanuc_cr7ia_l_interfaces.msg import SortCommand
 from geometry_msgs.msg import PoseStamped, Twist
 
@@ -40,6 +42,10 @@ BIN_TOP = 0.50
 BOARD_HALF = 0.004
 GRASP_CLEAR = 0.005
 ARM_POS = {'a': (-0.10, 0.80), 'b': (0.80, 0.80)}
+# Park pose for the cell: HOME turned 90 degrees so the wrist (and the
+# vacuum plate hanging below tcp) is away from the belt, and a smaller
+# wrist swing from the singular zero spawn.
+CELL_HOME = [1.5708, 0.42, 0.16, 0.0, 0.80, 0.0]
 
 CONVEYOR_SPEED = 0.15
 BOARD_VARIANTS = ['board_ok', 'board_missing_pad', 'board_bridge']
@@ -52,9 +58,9 @@ class CellManager(Node):
         # Slower than the single-arm demo: the position interface lags at
         # speed and the two arms must not trip the controller tolerances.
         self.arm_a = PickPlace('arm_a_controller', namespace='a',
-                               velocity_scaling=0.05)
+                               velocity_scaling=0.03)
         self.arm_b = PickPlace('arm_b_controller', namespace='b',
-                               velocity_scaling=0.05)
+                               velocity_scaling=0.03)
 
         self.board_x = None
         self.board_xy = {}
@@ -173,7 +179,7 @@ class CellManager(Node):
         for arm, name in ((self.arm_a, 'a'), (self.arm_b, 'b')):
             arm.wait_until_ready(timeout=120.0)
             # Start from the known-good, non-singular home configuration.
-            arm.plan_execute_joints(list(HOME), f'{name} home')
+            arm.plan_execute_joints(list(CELL_HOME), f'{name} home')
             self.get_logger().info(f'arm {name} ready')
 
         # Collision objects: the belt and pedestal for both, the bins for B.
@@ -241,7 +247,7 @@ class CellManager(Node):
         self.set_board_pose(self.active_board, pick_world[0], pick_world[1],
                             pick_board_z)
         try:
-            arm.plan_execute_joints(list(HOME), f'{name} recovery home')
+            arm.plan_execute_joints(list(CELL_HOME), f'{name} recovery home')
         except Exception as exc:  # noqa: BLE001
             self.get_logger().error(f'{name} recovery home failed: {exc}')
 
@@ -264,8 +270,8 @@ class CellManager(Node):
 
     def transfer(self, arm, name, pick_world, place_world, pick_board_z,
                  place_board_z, approach=0.10, add_to_world=False):
-        pick_grasp = pick_board_z + BOARD_HALF + GRASP_CLEAR
-        place_grasp = place_board_z + BOARD_HALF + GRASP_CLEAR
+        pick_grasp = pick_board_z + BOARD_HALF + SUCTION_OFFSET + GRASP_CLEAR
+        place_grasp = place_board_z + BOARD_HALF + SUCTION_OFFSET + GRASP_CLEAR
         pick_pre = (pick_world[0], pick_world[1], pick_grasp + approach)
         place_pre = (place_world[0], place_world[1], place_grasp + approach)
 
@@ -298,15 +304,13 @@ class CellManager(Node):
         self.transfer_with_retry(self.arm_a, 'a', (*STOP, 0.0),
                                  (*PEDESTAL, 0.0), board_z_on_belt(),
                                  PEDESTAL_TOP)
-        self.teleport_board(PEDESTAL[0], PEDESTAL[1],
-                            PEDESTAL_TOP + BOARD_HALF)
+        self.teleport_board(PEDESTAL[0], PEDESTAL[1], PEDESTAL_TOP + BOARD_HALF)
 
         # B: pedestal -> bin.
         self.transfer_with_retry(self.arm_b, 'b', (*PEDESTAL, 0.0),
                                  (*BIN_POS[bin_name], 0.0), PEDESTAL_TOP,
                                  BIN_TOP)
-        self.teleport_board(BIN_POS[bin_name][0], BIN_POS[bin_name][1],
-                            BIN_TOP + BOARD_HALF)
+        self.teleport_board(BIN_POS[bin_name][0], BIN_POS[bin_name][1], BIN_TOP + BOARD_HALF)
         self.get_logger().info(f'cycle {number} sorted into {bin_name}')
 
     def run(self):
