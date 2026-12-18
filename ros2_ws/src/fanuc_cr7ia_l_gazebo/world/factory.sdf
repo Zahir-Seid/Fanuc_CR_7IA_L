@@ -165,7 +165,7 @@
       </link>
     </model>
     <model name="board_ok">
-          <pose>0.0 5 -2.0 0 0 0</pose>
+          <pose>-0.7 0 0.504 0 0 0</pose>
         <link name="link">
           <inertial><mass>0.05</mass>
             <inertia><ixx>1e-4</ixx><iyy>1e-4</iyy><izz>1e-4</izz><ixy>0</ixy><ixz>0</ixz><iyz>0</iyz></inertia>
