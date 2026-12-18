@@ -65,10 +65,11 @@ BINS = {
 }
 
 GRASP_CLEARANCE = 0.005
-# Distance from the tcp frame down to the vacuum plate's suction face. The
-# plate mesh hangs below tcp, so poses must be this much higher to avoid
-# pressing the tool into the work surface.
-SUCTION_OFFSET = 0.055
+# The vacuum plate face is flush with the tcp frame (the 33 mm plate spans
+# tool0 to tcp), so there is no stand-off. An attached board hangs directly
+# beneath it: its centre is half a board thickness below tcp (+z points down
+# at grasp poses).
+SUCTION_OFFSET = BOARD_SIZE[2] / 2.0
 TRAVEL_Z = 0.34
 
 
@@ -230,10 +231,10 @@ class PickPlace(Node):
         attached.object.header.frame_id = 'tcp'
         attached.object.id = BOARD_ID
         attached.object.operation = CollisionObject.ADD
-        # tcp z points along the tool (down at the grasp pose). The board top
-        # is 5 mm below tcp, and +z is down, so z = 0.004 keeps the board just
-        # clear of the table instead of resting on it (which would make the
-        # attached board collide with the table at the start of the lift).
+        # tcp z points along the tool (down at the grasp pose). The plate
+        # face is at tcp, so the board centre sits half a thickness below it
+        # (+z = 0.004). That matches the physical weld pose and keeps the
+        # board just clear of the table instead of resting on it.
         attached.object.pose.position.z = SUCTION_OFFSET
         attached.touch_links = ['tcp', 'tool0', 'vacuum_plate', 'link_6']
         scene.robot_state.is_diff = True
