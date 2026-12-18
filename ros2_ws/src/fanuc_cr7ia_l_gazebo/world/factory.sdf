@@ -40,13 +40,14 @@
     </model>
 
     <!--
-      L-shaped infeed conveyor, belt surface at z = 0.5:
+      L-shaped infeed conveyor, belt surface at z = 0.627 (work surfaces sit
+      127 mm above the robot's z = 0.5 base-frame work plane):
       leg 1 along +x, a round corner (quarter turn), leg 2 along +y.
     -->
     <model name="conveyor">
       <static>true</static>
       <link name="belt_in">
-        <pose>-0.275 0 0.485 0 0 0</pose>
+        <pose>-0.275 0 0.612 0 0 0</pose>
         <collision name="surface">
           <geometry><box><size>0.95 0.30 0.03</size></box></geometry>
           <surface><friction><ode><mu>0.3</mu><mu2>0.3</mu2></ode></friction></surface>
@@ -57,7 +58,7 @@
         </visual>
       </link>
       <link name="belt_corner">
-        <pose>0.2 0.15 0.485 0 0 0</pose>
+        <pose>0.2 0.15 0.612 0 0 0</pose>
         <collision name="surface">
           <geometry><cylinder><radius>0.30</radius><length>0.03</length></cylinder></geometry>
           <surface><friction><ode><mu>0.3</mu><mu2>0.3</mu2></ode></friction></surface>
@@ -68,7 +69,7 @@
         </visual>
       </link>
       <link name="belt_out">
-        <pose>0.35 0.6 0.485 0 0 0</pose>
+        <pose>0.35 0.6 0.612 0 0 0</pose>
         <collision name="surface">
           <geometry><box><size>0.30 0.90 0.03</size></box></geometry>
           <surface><friction><ode><mu>0.3</mu><mu2>0.3</mu2></ode></friction></surface>
@@ -79,12 +80,12 @@
         </visual>
       </link>
       <link name="legs">
-        <visual name="l1"><pose>-0.6 0.12 0.235 0 0 0</pose><geometry><box><size>0.04 0.04 0.47</size></box></geometry></visual>
-        <visual name="l2"><pose>-0.6 -0.12 0.235 0 0 0</pose><geometry><box><size>0.04 0.04 0.47</size></box></geometry></visual>
-        <visual name="l3"><pose>0.0 0.12 0.235 0 0 0</pose><geometry><box><size>0.04 0.04 0.47</size></box></geometry></visual>
-        <visual name="l4"><pose>0.0 -0.12 0.235 0 0 0</pose><geometry><box><size>0.04 0.04 0.47</size></box></geometry></visual>
-        <visual name="l5"><pose>0.35 0.35 0.235 0 0 0</pose><geometry><box><size>0.04 0.04 0.47</size></box></geometry></visual>
-        <visual name="l6"><pose>0.35 0.95 0.235 0 0 0</pose><geometry><box><size>0.04 0.04 0.47</size></box></geometry></visual>
+        <visual name="l1"><pose>-0.6 0.12 0.2985 0 0 0</pose><geometry><box><size>0.04 0.04 0.597</size></box></geometry></visual>
+        <visual name="l2"><pose>-0.6 -0.12 0.2985 0 0 0</pose><geometry><box><size>0.04 0.04 0.597</size></box></geometry></visual>
+        <visual name="l3"><pose>0.0 0.12 0.2985 0 0 0</pose><geometry><box><size>0.04 0.04 0.597</size></box></geometry></visual>
+        <visual name="l4"><pose>0.0 -0.12 0.2985 0 0 0</pose><geometry><box><size>0.04 0.04 0.597</size></box></geometry></visual>
+        <visual name="l5"><pose>0.35 0.35 0.2985 0 0 0</pose><geometry><box><size>0.04 0.04 0.597</size></box></geometry></visual>
+        <visual name="l6"><pose>0.35 0.95 0.2985 0 0 0</pose><geometry><box><size>0.04 0.04 0.597</size></box></geometry></visual>
       </link>
     </model>
 
@@ -94,17 +95,17 @@
     <model name="camera_gantry">
       <static>true</static>
       <link name="pole">
-        <pose>0.05 0.75 0.41 0 0 0</pose>
-        <visual name="v"><geometry><box><size>0.04 0.04 0.82</size></box></geometry>
+        <pose>0.05 0.75 0.4735 0 0 0</pose>
+        <visual name="v"><geometry><box><size>0.04 0.04 0.947</size></box></geometry>
           <material><ambient>0.4 0.4 0.45 1</ambient></material></visual>
       </link>
       <link name="boom">
-        <pose>0.2 0.75 0.80 0 0 0</pose>
+        <pose>0.2 0.75 0.927 0 0 0</pose>
         <visual name="v"><geometry><box><size>0.3 0.04 0.04</size></box></geometry>
           <material><ambient>0.4 0.4 0.45 1</ambient></material></visual>
       </link>
       <link name="cam">
-        <pose>0.35 0.75 0.82 0 1.5708 0</pose>
+        <pose>0.35 0.75 0.947 0 1.5708 0</pose>
         <sensor name="camera" type="camera">
           <update_rate>10</update_rate>
           <topic>camera/image</topic>
@@ -126,19 +127,19 @@
       <static>true</static>
       <pose>0.35 1.16 0 0 0 0</pose>
       <link name="top">
-        <pose>0 0 0.485 0 0 0</pose>
+        <pose>0 0 0.612 0 0 0</pose>
         <collision name="c"><geometry><box><size>0.30 0.25 0.03</size></box></geometry></collision>
         <visual name="v"><geometry><box><size>0.30 0.25 0.03</size></box></geometry>
           <material><ambient>0.35 0.35 0.4 1</ambient><diffuse>0.4 0.4 0.45 1</diffuse></material></visual>
       </link>
       <link name="legs">
-        <visual name="l1"><pose>-0.12 -0.10 0.235 0 0 0</pose><geometry><box><size>0.04 0.04 0.47</size></box></geometry></visual>
-        <visual name="l2"><pose>-0.12 0.10 0.235 0 0 0</pose><geometry><box><size>0.04 0.04 0.47</size></box></geometry></visual>
-        <visual name="l3"><pose>0.12 -0.10 0.235 0 0 0</pose><geometry><box><size>0.04 0.04 0.47</size></box></geometry></visual>
-        <visual name="l4"><pose>0.12 0.10 0.235 0 0 0</pose><geometry><box><size>0.04 0.04 0.47</size></box></geometry></visual>
+        <visual name="l1"><pose>-0.12 -0.10 0.2985 0 0 0</pose><geometry><box><size>0.04 0.04 0.597</size></box></geometry></visual>
+        <visual name="l2"><pose>-0.12 0.10 0.2985 0 0 0</pose><geometry><box><size>0.04 0.04 0.597</size></box></geometry></visual>
+        <visual name="l3"><pose>0.12 -0.10 0.2985 0 0 0</pose><geometry><box><size>0.04 0.04 0.597</size></box></geometry></visual>
+        <visual name="l4"><pose>0.12 0.10 0.2985 0 0 0</pose><geometry><box><size>0.04 0.04 0.597</size></box></geometry></visual>
       </link>
       <link name="backstop">
-        <pose>0 0.135 0.53 0 0 0</pose>
+        <pose>0 0.135 0.657 0 0 0</pose>
         <collision name="c"><geometry><box><size>0.30 0.02 0.06</size></box></geometry></collision>
         <visual name="v"><geometry><box><size>0.30 0.02 0.06</size></box></geometry>
           <material><ambient>0.8 0.5 0.1 1</ambient></material></visual>
@@ -148,7 +149,7 @@
     <!-- Sorting bins. -->
     <model name="bins">
       <static>true</static>
-      <pose>1.10 0.80 0 0 0 0</pose>
+      <pose>1.10 0.80 0.127 0 0 0</pose>
       <link name="accept">
         <pose>0 -0.25 0.485 0 0 0</pose>
         <collision name="floor_c"><geometry><box><size>0.16 0.16 0.03</size></box></geometry></collision>
@@ -169,7 +170,7 @@
       </link>
     </model>
     <model name="board_ok">
-          <pose>-0.7 0 0.504 0 0 0</pose>
+          <pose>-0.7 0 0.631 0 0 0</pose>
         <link name="link">
           <inertial><mass>0.05</mass>
             <inertia><ixx>1e-4</ixx><iyy>1e-4</iyy><izz>1e-4</izz><ixy>0</ixy><ixz>0</ixz><iyz>0</iyz></inertia>

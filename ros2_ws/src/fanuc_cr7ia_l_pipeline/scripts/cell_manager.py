@@ -9,8 +9,10 @@ Cycle:
      bin chosen by the decision.
   5. Park the board and repeat.
 
-The arm stands at world (0.85, 1.0) with yaw 0, so world points map to its
-base frame by subtracting that position.
+The arm stands at world (0.85, 1.0) on a 0.127 m mounting surface, so
+world points map to its base frame by subtracting (0.85, 1.0, 0.127).
+The cell work surfaces are raised by the same 0.127 m so the validated
+base-frame work heights (around z = 0.5 m) stay unchanged.
 
 Belt drive is kinematic: the board is moved along the belt centreline with
 Gazebo's set_pose service instead of VelocityControl. VelocityControl
@@ -37,12 +39,12 @@ from fanuc_cr7ia_l_interfaces.msg import SortCommand
 from geometry_msgs.msg import PoseStamped
 
 # World coordinates (metres).
-BELT_START = (-0.70, 0.0, 0.504)
+BELT_START = (-0.70, 0.0, 0.631)
 STOP = (0.35, 0.75)           # camera stop (x, y)
 STAGING = (0.35, 1.13)        # static staging table at the belt end
 CORNER = (0.2, 0.15)          # belt corner arc centre
 CORNER_RADIUS = 0.15
-WORK_TOP = 0.50              # belt and staging table surface
+WORK_TOP = 0.627             # belt and staging table surface (0.50 + 0.127)
 BIN_POS = {
     'accept': (1.10, 0.55),
     'reject': (1.10, 0.80),
@@ -52,6 +54,7 @@ BIN_POS = {
 BOARD_Z = WORK_TOP + 0.004    # board centre on the belt or a table
 BOARD_HALF = 0.004
 ARM_POS = (0.85, 1.0)
+ARM_BASE_Z = 0.127            # base_link height above the world floor
 # Park pose: HOME turned 90 degrees so the wrist (and the vacuum plate below
 # tcp) is away from the belt, with a modest wrist swing from the zero spawn.
 CELL_HOME = [1.5708, 0.42, 0.16, 0.0, 0.80, 0.0]
@@ -169,7 +172,8 @@ class CellManager(Node):
     # ---------------------------------------------------------------- helpers
     def arm_pose(self, world_xyz):
         return make_pose(world_xyz[0] - ARM_POS[0],
-                         world_xyz[1] - ARM_POS[1], world_xyz[2])
+                         world_xyz[1] - ARM_POS[1],
+                         world_xyz[2] - ARM_BASE_Z)
 
     def spin(self, seconds):
         end = time.monotonic() + seconds
