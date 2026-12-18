@@ -10,17 +10,33 @@ from launch_ros.actions import Node
 
 def generate_launch_description():
     bringup_share = get_package_share_directory('fanuc_cr7ia_l_bringup')
+    gazebo_share = get_package_share_directory('fanuc_cr7ia_l_gazebo')
+    moveit_share = get_package_share_directory('fanuc_cr7ia_l_moveit_config')
 
     headless = LaunchConfiguration('headless')
+    use_rviz = LaunchConfiguration('use_rviz')
     cycles = LaunchConfiguration('cycles')
-    variants = LaunchConfiguration('variants')
 
-    # Two arms in the factory world, each with its own MoveIt instance.
-    dual = IncludeLaunchDescription(
+    # One arm in the factory world, acting as the sorter.
+    simulation = IncludeLaunchDescription(
         PythonLaunchDescriptionSource(
-            os.path.join(bringup_share, 'launch', 'dual_moveit.launch.py')
+            os.path.join(gazebo_share, 'launch', 'gazebo.launch.py')
         ),
-        launch_arguments={'headless': headless}.items(),
+        launch_arguments={
+            'world': os.path.join(gazebo_share, 'world', 'factory.sdf'),
+            'spawn_x': '0.85',
+            'spawn_y': '1.0',
+            'spawn_z': '0.127',
+            'spawn_yaw': '0.0',
+            'headless': headless,
+            'use_rviz': use_rviz,
+        }.items(),
+    )
+    move_group = IncludeLaunchDescription(
+        PythonLaunchDescriptionSource(
+            os.path.join(moveit_share, 'launch', 'move_group.launch.py')
+        ),
+        launch_arguments={'use_sim_time': 'true'}.items(),
     )
 
     camera_bridge = Node(
@@ -60,18 +76,16 @@ def generate_launch_description():
         package='fanuc_cr7ia_l_pipeline',
         executable='cell_manager.py',
         output='screen',
-        parameters=[{'cycles': cycles, 'board_variants': variants}],
+        parameters=[{'cycles': cycles}],
     )
 
     return LaunchDescription([
         DeclareLaunchArgument('headless', default_value='false'),
+        DeclareLaunchArgument('use_rviz', default_value='false'),
         DeclareLaunchArgument('cycles', default_value='0',
                               description='0 = run forever'),
-        DeclareLaunchArgument(
-            'variants',
-            default_value='board_ok,board_missing_pad,board_bridge',
-            description='Comma-separated board variants, cycled per board'),
-        dual,
+        simulation,
+        move_group,
         camera_bridge,
         board_bridge,
         inspection,
