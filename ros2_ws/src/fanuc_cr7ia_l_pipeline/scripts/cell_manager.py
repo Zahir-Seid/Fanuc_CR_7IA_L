@@ -11,20 +11,32 @@ Cycle:
 
 The arm stands at world (0.85, 1.0) with yaw 0, so world points map to its
 base frame by subtracting that position.
+
+Belt drive is kinematic: the board is moved along the belt centreline with
+Gazebo's set_pose service instead of VelocityControl. VelocityControl
+overrides the board's velocity every physics step, which fights the
+detachable joint that welds the board to the vacuum plate and ejects the
+board. Setting the pose has no such conflict, and because the pose follows
+the path centreline exactly the board cannot cut the corner.
 """
 
+import bisect
 import math
-import subprocess
 import time
 
 import rclpy
+from gz.transport13 import Node as GzNode
+import gz.msgs10.boolean_pb2 as boolean_pb2
+import gz.msgs10.empty_pb2 as empty_pb2
+import gz.msgs10.pose_pb2 as pose_pb2
+import gz.msgs10.stringmsg_pb2 as stringmsg_pb2
 from rclpy.node import Node
 
 from fanuc_cr7ia_l_demo.pick_place import (
-    GRASP_CLEARANCE, SUCTION_OFFSET, PickPlace, make_pose,
+    SUCTION_OFFSET, PickPlace, make_pose,
 )
 from fanuc_cr7ia_l_interfaces.msg import SortCommand
-from geometry_msgs.msg import PoseStamped, Twist
+from geometry_msgs.msg import PoseStamped
 
 # World coordinates (metres).
 BELT_START = (-0.70, 0.0, 0.504)
@@ -48,6 +60,13 @@ CELL_HOME = [1.5708, 0.42, 0.16, 0.0, 0.80, 0.0]
 
 CONVEYOR_SPEED = 0.15
 BOARD_VARIANTS = ['board_ok', 'board_missing_pad', 'board_bridge']
+# Idle variants wait far away and below the floor, out of sight of the cell.
+PARK_POS = {v: (6.0 + i, 8.0, -5.0) for i, v in enumerate(BOARD_VARIANTS)}
+
+# Suction face heights used for the arm transfers.
+PICK_CLEARANCE = 0.002   # just touch the board top at the pick
+PLACE_CLEARANCE = 0.02   # stay above the bin floor (IK collision margin)
+BIN_SLOT_OFFSET = 0.04   # two boards share a 0.16 m bin side by side
 
 
 class CellManager(Node):
@@ -66,11 +85,19 @@ class CellManager(Node):
             self.create_subscription(
                 PoseStamped, f'/model/{variant}/pose',
                 lambda m, v=variant: self.on_board_pose(m, v), 10)
-        self.cmd_pubs = {
-            v: self.create_publisher(Twist, f'/model/{v}/cmd_vel', 10)
-            for v in BOARD_VARIANTS}
         self.create_subscription(
             SortCommand, 'pcb/sort_command', self.on_sort_command, 10)
+
+        # Direct Gazebo transport: set_pose is a gz service, and the
+        # vacuum attach/detach topics are gz topics.
+        self.gz = GzNode()
+        self.vacuum_state = {}
+        self.vacuum_pubs = {}
+        for variant in BOARD_VARIANTS:
+            self.gz.subscribe(
+                stringmsg_pb2.StringMsg,
+                f'/model/{variant}/detachable_joint/state',
+                lambda m, v=variant: self.on_vacuum_state(m, v))
 
         self.speed = float(self.declare_parameter(
             'conveyor_speed', CONVEYOR_SPEED).value)
@@ -80,6 +107,7 @@ class CellManager(Node):
         self.variants = (raw if isinstance(raw, list)
                          else [v.strip() for v in str(raw).split(',') if v.strip()])
         self.active_board = None
+        self.sorted_bins = {}   # variant -> bin, boards left in view
 
     # ---------------------------------------------------------------- inputs
     def on_board_pose(self, msg, variant):
@@ -91,6 +119,46 @@ class CellManager(Node):
         if self.board_at_stop:
             self.pending = msg
 
+    def on_vacuum_state(self, msg, variant):
+        self.vacuum_state[variant] = msg.data
+
+    def vacuum_publisher(self, variant, action):
+        key = (variant, action)
+        pub = self.vacuum_pubs.get(key)
+        if pub is None:
+            pub = self.gz.advertise(
+                f'/vacuum/robot/{variant}/{action}', empty_pb2.Empty)
+            deadline = time.monotonic() + 5.0
+            while not pub.has_connections() and time.monotonic() < deadline:
+                time.sleep(0.05)
+            self.vacuum_pubs[key] = pub
+        return pub
+
+    def release_startup_welds(self):
+        """Detach the welds gz-sim creates on startup.
+
+        gz-sim 8.15 DetachableJoint initializes attachRequested=true, so all
+        three boards are welded to link_6 as soon as the robot spawns. That
+        drags the arm down and makes homing fail, so release every board
+        before moving the arm.
+        """
+        pubs = {v: self.vacuum_publisher(v, 'detach')
+                for v in BOARD_VARIANTS}
+        deadline = time.monotonic() + 10.0
+        while time.monotonic() < deadline:
+            if all(self.vacuum_state.get(v) == 'detached'
+                   for v in BOARD_VARIANTS):
+                break
+            # Re-send until the plugin confirms: a detach that arrives before
+            # the plugin's first PreUpdate (isAttached still false) is ignored.
+            for pub in pubs.values():
+                pub.publish(empty_pb2.Empty())
+            time.sleep(0.1)
+        states = {v: self.vacuum_state.get(v) for v in BOARD_VARIANTS}
+        self.get_logger().info(f'startup welds released: {states}')
+        if not all(s == 'detached' for s in states.values()):
+            raise RuntimeError(f'could not release startup welds: {states}')
+
     # ---------------------------------------------------------------- helpers
     def arm_pose(self, world_xyz):
         return make_pose(world_xyz[0] - ARM_POS[0],
@@ -101,35 +169,79 @@ class CellManager(Node):
         while time.monotonic() < end:
             rclpy.spin_once(self, timeout_sec=0.05)
 
-    def publish_cmd(self, vx, vy=0.0):
-        if self.active_board is None:
-            return
-        cmd = Twist()
-        cmd.linear.x = vx
-        cmd.linear.y = vy
-        self.cmd_pubs[self.active_board].publish(cmd)
+    def set_vacuum(self, attach):
+        """Weld or release the active board and wait for the plugin ack."""
+        action = 'attach' if attach else 'detach'
+        expected = 'attached' if attach else 'detached'
+        variant = self.active_board
+        pub = self.vacuum_publisher(variant, action)
+        deadline = time.monotonic() + 3.0
+        while time.monotonic() < deadline:
+            if self.vacuum_state.get(variant) == expected:
+                self.get_logger().info(f'vacuum {action} ({variant})')
+                return
+            # Repeat the request until the state topic confirms it: a lone
+            # first publish can race with transport discovery and be lost.
+            pub.publish(empty_pb2.Empty())
+            time.sleep(0.05)
+        self.get_logger().warning(
+            f'vacuum {action} not confirmed ({variant}, '
+            f'state={self.vacuum_state.get(variant)})')
 
-    def set_board_pose(self, variant, x, y, z):
-        request = (f'name: "{variant}", position: {{x: {x}, y: {y}, z: {z}}}, '
-                   f'orientation: {{w: 1}}')
-        cmd = ['gz', 'service', '-s', '/world/factory/set_pose',
-               '--reqtype', 'gz.msgs.Pose', '--reptype', 'gz.msgs.Boolean',
-               '--timeout', '300', '--req', request]
-        try:
-            subprocess.run(cmd, check=True, capture_output=True, timeout=10)
-        except Exception as exc:  # noqa: BLE001 - keep the cycle going
-            self.get_logger().warning(f'board teleport failed: {exc}')
+    def set_board_pose(self, variant, x, y, z, timeout=0.5):
+        """Move a board with Gazebo's set_pose service (kinematic)."""
+        request = pose_pb2.Pose()
+        request.name = variant
+        request.position.x = float(x)
+        request.position.y = float(y)
+        request.position.z = float(z)
+        request.orientation.w = 1.0
+        ok, response = False, None
+        for _ in range(3):
+            ok, response = self.gz.request(
+                '/world/factory/set_pose', request, pose_pb2.Pose,
+                boolean_pb2.Boolean, int(timeout * 1000))
+            if ok and response is not None and response.data:
+                break
+            time.sleep(0.05)
+        if not (ok and response is not None and response.data):
+            self.get_logger().warning(
+                f'set_pose {variant} ({x:.2f}, {y:.2f}, {z:.2f}) failed')
         self.board_xy[variant] = (x, y)
         if variant == self.active_board:
             self.board_x = x
 
+    def park_board(self, variant):
+        self.set_board_pose(variant, *PARK_POS[variant])
+
+    def bin_slot(self, bin_name, variant):
+        members = [v for v in BOARD_VARIANTS
+                   if self.sorted_bins.get(v) == bin_name]
+        if len(members) < 2:
+            return 0.0
+        index = members.index(variant)
+        return -BIN_SLOT_OFFSET if index == 0 else BIN_SLOT_OFFSET
+
+    def place_in_bin(self, variant, bin_name):
+        """Show the board in its decided bin, sharing a bin if needed."""
+        self.sorted_bins[variant] = bin_name
+        members = [v for v in BOARD_VARIANTS
+                   if self.sorted_bins.get(v) == bin_name]
+        bx, by = BIN_POS[bin_name]
+        for member in members:
+            self.set_board_pose(member, bx, by + self.bin_slot(bin_name, member),
+                                BOARD_Z)
+
     def activate_board(self, variant):
         self.active_board = variant
-        for i, other in enumerate(BOARD_VARIANTS):
+        self.sorted_bins.pop(variant, None)
+        for other in BOARD_VARIANTS:
             if other == variant:
                 self.set_board_pose(other, *BELT_START)
-            else:
-                self.set_board_pose(other, i * 0.3, 5.0, 0.004)
+            elif other not in self.sorted_bins:
+                # Park boards that have never been sorted; keep boards that
+                # are already displayed in their decision bin.
+                self.park_board(other)
         self.nominal = BELT_START[:2]
         self.spin(1.0)
         self.get_logger().info(f'active board: {variant}')
@@ -153,29 +265,53 @@ class CellManager(Node):
         return points
 
     def drive_to(self, target_y, label):
-        """Drive the board along the belt to y = target_y (timed, open loop).
+        """Move the board along the belt centreline to y = target_y.
 
-        Timed rather than pose-driven: the bridged Gazebo pose lags by
-        seconds and the VelocityControl system follows the commanded velocity
-        closely. The world runs at real-time factor 1.
+        Kinematic drive: the board's pose is set from the arc length
+        travelled (speed * elapsed time) along the centreline waypoints, so
+        it stays centred through the curve and there is no velocity
+        override to fight the vacuum weld later in the cycle.
         """
         waypoints = self.path_waypoints(target_y)
-        index = min(range(len(waypoints)),
+        start = min(range(len(waypoints)),
                     key=lambda i: math.hypot(waypoints[i][0] - self.nominal[0],
                                             waypoints[i][1] - self.nominal[1]))
+        # Cumulative arc length from the start waypoint.
+        cum = [0.0]
+        for i in range(start + 1, len(waypoints)):
+            cum.append(cum[-1] + math.hypot(
+                waypoints[i][0] - waypoints[i - 1][0],
+                waypoints[i][1] - waypoints[i - 1][1]))
+        total = cum[-1]
         self.get_logger().info(f'conveyor: driving to {label} (y={target_y})')
-        for i in range(index + 1, len(waypoints)):
-            dx = waypoints[i][0] - waypoints[i - 1][0]
-            dy = waypoints[i][1] - waypoints[i - 1][1]
-            segment = math.hypot(dx, dy)
-            if segment < 1e-6:
-                continue
-            t0 = time.monotonic()
-            while time.monotonic() - t0 < segment / self.speed:
-                self.publish_cmd(self.speed * dx / segment,
-                                 self.speed * dy / segment)
-                rclpy.spin_once(self, timeout_sec=0.02)
-        self.publish_cmd(0.0)
+        if total < 1e-6:
+            self.set_board_pose(self.active_board, *waypoints[-1], BOARD_Z)
+            self.nominal = waypoints[-1]
+            return
+
+        period = 0.02
+        t0 = time.monotonic()
+        next_tick = t0
+        while True:
+            distance = self.speed * (time.monotonic() - t0)
+            if distance >= total:
+                break
+            k = bisect.bisect_left(cum, distance)
+            k = max(1, min(k, len(cum) - 1))
+            segment = cum[k] - cum[k - 1]
+            fraction = (distance - cum[k - 1]) / segment if segment > 0 else 1.0
+            a = waypoints[start + k - 1]
+            b = waypoints[start + k]
+            self.set_board_pose(
+                self.active_board,
+                a[0] + (b[0] - a[0]) * fraction,
+                a[1] + (b[1] - a[1]) * fraction,
+                BOARD_Z)
+            next_tick += period
+            delay = next_tick - time.monotonic()
+            if delay > 0:
+                time.sleep(delay)
+        self.set_board_pose(self.active_board, *waypoints[-1], BOARD_Z)
         self.nominal = waypoints[-1]
 
     # --------------------------------------------------------------- decision
@@ -215,9 +351,9 @@ class CellManager(Node):
     def transfer(self, pick_world, place_world, pick_board_z, place_board_z,
                  approach=0.10):
         pick_grasp = (pick_board_z + BOARD_HALF + SUCTION_OFFSET
-                      + GRASP_CLEARANCE)
+                      + PICK_CLEARANCE)
         place_grasp = (place_board_z + BOARD_HALF + SUCTION_OFFSET
-                       + GRASP_CLEARANCE)
+                       + PLACE_CLEARANCE)
         pick_pre = (pick_world[0], pick_world[1], pick_grasp + approach)
         place_pre = (place_world[0], place_world[1], place_grasp + approach)
 
@@ -225,10 +361,12 @@ class CellManager(Node):
         self.goto_pose_chunked(self.arm_pose((*pick_world[:2], pick_grasp)),
                                'grasp')
         self.arm.attach_board()
+        self.set_vacuum(True)
         self.goto_pose_chunked(self.arm_pose(pick_pre), 'lift')
         self.goto_pose_chunked(self.arm_pose(place_pre), 'pre-place')
         self.goto_pose_chunked(self.arm_pose((*place_world[:2], place_grasp)),
                                'place')
+        self.set_vacuum(False)
         self.arm.clear_attached()
         self.goto_pose_chunked(self.arm_pose(place_pre), 'retreat')
 
@@ -249,6 +387,9 @@ class CellManager(Node):
         raise RuntimeError(f'transfer failed: {last}')
 
     def recover(self, attempt):
+        # Release the physical weld too, otherwise the board stays glued to
+        # the arm after a failed transfer.
+        self.set_vacuum(False)
         try:
             self.arm.clear_attached()
         except Exception as exc:  # noqa: BLE001
@@ -263,6 +404,7 @@ class CellManager(Node):
     # ------------------------------------------------------------------ setup
     def setup_cell(self):
         self.arm.wait_until_ready(timeout=120.0)
+        self.release_startup_welds()
         self.arm.plan_execute_joints(list(CELL_HOME), 'home')
         self.get_logger().info('arm ready')
 
@@ -298,20 +440,34 @@ class CellManager(Node):
 
         self.board_at_stop = False
         self.pending = None
-        self.drive_to(STOP[1], 'camera stop')
-        self.board_at_stop = True
-        bin_name = self.wait_for_decision()
+        try:
+            self.drive_to(STOP[1], 'camera stop')
+            self.board_at_stop = True
+            bin_name = self.wait_for_decision()
+        except Exception:
+            self.park_board(self.active_board)
+            raise
 
-        # Stop at the belt end and hand the board to the table: driving
-        # across the table edge makes the velocity-controlled board
-        # catch the lip and get ejected by the solver.
-        self.drive_to(STAGING[1] - 0.11, 'belt end')
-        self.set_board_pose(self.active_board, *STAGING, BOARD_Z)
-        self.spin(0.5)
-        self.transfer_with_retry(STAGING, BIN_POS[bin_name], WORK_TOP,
-                                 WORK_TOP)
-        self.set_board_pose(self.active_board, *BIN_POS[bin_name], BOARD_Z)
-        self.get_logger().info(f'cycle {number} sorted into {bin_name}')
+        try:
+            self.drive_to(STAGING[1], 'staging table')
+            self.transfer_with_retry(STAGING, BIN_POS[bin_name], WORK_TOP,
+                                     WORK_TOP)
+            self.place_in_bin(self.active_board, bin_name)
+            self.get_logger().info(f'cycle {number} sorted into {bin_name}')
+        except Exception as exc:  # noqa: BLE001 - keep the cell alive
+            # The decision was made: show the board in the chosen bin even
+            # if the arm transfer failed.
+            self.get_logger().error(
+                f'cycle {number} arm transfer failed: {exc}')
+            self.set_vacuum(False)
+            try:
+                self.arm.clear_attached()
+            except Exception as clear_exc:  # noqa: BLE001 - keep the cell alive
+                self.get_logger().warning(
+                    f'cycle {number}: clear attached failed: {clear_exc}')
+            self.place_in_bin(self.active_board, bin_name)
+            self.get_logger().error(
+                f'cycle {number}: board placed in {bin_name} bin after failure')
 
     def run(self):
         self.setup_cell()
@@ -321,10 +477,8 @@ class CellManager(Node):
                 self.run_cycle(number)
             except Exception as exc:  # noqa: BLE001 - keep the cell alive
                 self.get_logger().error(f'cycle {number} failed: {exc}')
-                self.publish_cmd(0.0)
                 if self.active_board is not None:
-                    # Do not leave the board lying in view after a failure.
-                    self.set_board_pose(self.active_board, 5.0, 8.0, -5.0)
+                    self.park_board(self.active_board)
             number += 1
 
 
@@ -336,7 +490,6 @@ def main():
     except KeyboardInterrupt:
         pass
     finally:
-        node.publish_cmd(0.0)
         node.destroy_node()
         rclpy.shutdown()
 
