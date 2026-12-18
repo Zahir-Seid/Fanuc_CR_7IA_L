@@ -83,3 +83,6 @@ patch_generation/
 # FANUC datasheets, manuals and brochures are copyrighted. Keep local copies
 # here; docs/external-docs/fanuc.md records what they are and where to get them.
 docs/references/private/
+
+# Locally cloned third-party repos (models, weights)
+Local/

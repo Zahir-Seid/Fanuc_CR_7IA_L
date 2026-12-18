@@ -34,8 +34,11 @@ MIN_PAD_AREA = 40
 class OpenCVBackend:
     """Classical pad-count inspection of a rendered PCB image."""
 
-    def __init__(self, min_confidence):
+    def __init__(self, min_confidence, sharpness_scale=60.0):
         self.min_confidence = min_confidence
+        # Laplacian variance of a sharp frame. Rendered camera images are
+        # smoother than photos, so the factory launch uses a lower scale.
+        self.sharpness_scale = sharpness_scale
 
     def inspect(self, image):
         hsv = cv2.cvtColor(image, cv2.COLOR_BGR2HSV)
@@ -51,7 +54,7 @@ class OpenCVBackend:
 
         gray = cv2.cvtColor(image, cv2.COLOR_BGR2GRAY)
         sharpness = float(cv2.Laplacian(gray, cv2.CV_64F).var())
-        confidence = float(np.clip(sharpness / 60.0, 0.0, 1.0))
+        confidence = float(np.clip(sharpness / self.sharpness_scale, 0.0, 1.0))
 
         areas = [a for a, _ in blobs]
         median = float(np.median(areas)) if areas else 0.0
@@ -202,9 +205,9 @@ class YoloBackend:
             report=f'yolo: {label} ({conf:.2f})')
 
 
-def make_backend(name, model_path, min_confidence):
+def make_backend(name, model_path, min_confidence, sharpness_scale=60.0):
     if name == 'opencv':
-        return OpenCVBackend(min_confidence)
+        return OpenCVBackend(min_confidence, sharpness_scale)
     if name == 'resnet':
         return ResNetBackend(model_path, min_confidence)
     if name == 'yolo':
@@ -216,15 +219,23 @@ class InspectionNode(Node):
     def __init__(self):
         super().__init__('inspection_node')
         self.board_id = None
+        # Optional fixed board id for cells without a board tag.
+        self.fixed_board_id = str(self.declare_parameter(
+            'board_id', '').value)
         self.min_confidence = float(self.declare_parameter(
             'min_confidence', 0.5).value)
         backend = str(self.declare_parameter('backend', 'opencv').value)
         model_path = str(self.declare_parameter('model_path', '').value)
-        self.backend = make_backend(backend, model_path, self.min_confidence)
+        sharpness_scale = float(self.declare_parameter(
+            'sharpness_scale', 60.0).value)
+        self.backend = make_backend(backend, model_path, self.min_confidence,
+                                    sharpness_scale)
         self.get_logger().info(f'inspection backend: {backend}')
 
+        image_topic = str(self.declare_parameter(
+            'image_topic', 'pcb/board_image').value)
         self.create_subscription(String, 'pcb/board_id', self.on_board_id, 10)
-        self.create_subscription(Image, 'pcb/board_image', self.on_image, 10)
+        self.create_subscription(Image, image_topic, self.on_image, 10)
         self.pub = self.create_publisher(
             InspectionResult, 'pcb/inspection_result', 10)
 
@@ -232,11 +243,19 @@ class InspectionNode(Node):
         self.board_id = msg.data
 
     def on_image(self, msg):
+        if self.board_id is None and self.fixed_board_id:
+            self.board_id = self.fixed_board_id
         if self.board_id is None:
             self.get_logger().warning('image without a board id, ignored')
             return
         image = np.frombuffer(bytes(msg.data), np.uint8).reshape(
             msg.height, msg.width, 3)
+        if msg.encoding == 'rgb8':
+            # Gazebo cameras publish RGB; OpenCV works in BGR.
+            image = cv2.cvtColor(image, cv2.COLOR_RGB2BGR)
+        elif msg.encoding not in ('bgr8', ''):
+            self.get_logger().warning(
+                f'unsupported image encoding {msg.encoding!r}, assuming bgr8')
         outcome = self.backend.inspect(image)
 
         result = InspectionResult()

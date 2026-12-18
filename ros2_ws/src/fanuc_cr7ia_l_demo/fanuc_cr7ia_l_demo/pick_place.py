@@ -65,6 +65,11 @@ BINS = {
 }
 
 GRASP_CLEARANCE = 0.005
+# The vacuum plate face is flush with the tcp frame (the 33 mm plate spans
+# tool0 to tcp), so there is no stand-off. An attached board hangs directly
+# beneath it: its centre is half a board thickness below tcp (+z points down
+# at grasp poses).
+SUCTION_OFFSET = BOARD_SIZE[2] / 2.0
 TRAVEL_Z = 0.34
 
 
@@ -96,20 +101,28 @@ def box(size, pose, object_id):
 
 
 class PickPlace(Node):
-    def __init__(self, node_name='pick_place_demo'):
+    def __init__(self, node_name='pick_place_demo', namespace='',
+                 velocity_scaling=0.1):
         super().__init__(node_name)
+        self.velocity_scaling = velocity_scaling
+        # Namespace of the arm this node drives ('' for a single robot).
+        ns = str(self.declare_parameter(
+            'robot_namespace', namespace).value).strip('/')
+        self.ns = f'/{ns}' if ns else ''
         self.current = None
         self.current_velocity = None
         self.subscription = self.create_subscription(
-            JointState, '/joint_states', self._on_joint_state, 10)
+            JointState, self.ns + '/joint_states', self._on_joint_state, 10)
 
-        self.ik_client = self.create_client(GetPositionIK, '/compute_ik')
+        self.ik_client = self.create_client(
+            GetPositionIK, self.ns + '/compute_ik')
         self.scene_client = self.create_client(
-            ApplyPlanningScene, '/apply_planning_scene')
-        self.move_client = ActionClient(self, MoveGroup, '/move_action')
+            ApplyPlanningScene, self.ns + '/apply_planning_scene')
+        self.move_client = ActionClient(
+            self, MoveGroup, self.ns + '/move_action')
         self.controller_client = ActionClient(
             self, FollowJointTrajectory,
-            '/joint_trajectory_controller/follow_joint_trajectory')
+            self.ns + '/joint_trajectory_controller/follow_joint_trajectory')
 
     # ------------------------------------------------------------------ state
     def _on_joint_state(self, msg):
@@ -122,19 +135,20 @@ class PickPlace(Node):
 
     def wait_until_ready(self, timeout=60.0):
         deadline = time.monotonic() + timeout
-        for name, client in (('/compute_ik', self.ik_client),
-                             ('/apply_planning_scene', self.scene_client)):
+        for name, client in ((self.ns + '/compute_ik', self.ik_client),
+                             (self.ns + '/apply_planning_scene',
+                              self.scene_client)):
             if not client.wait_for_service(timeout_sec=timeout):
                 raise RuntimeError(f'{name} is not available')
         if not self.move_client.wait_for_server(timeout_sec=timeout):
-            raise RuntimeError('/move_action is not available')
+            raise RuntimeError(self.ns + '/move_action is not available')
         if not self.controller_client.wait_for_server(timeout_sec=timeout):
             raise RuntimeError(
                 'joint_trajectory_controller action is not available')
 
         while self.current is None:
             if time.monotonic() > deadline:
-                raise RuntimeError('/joint_states not received')
+                raise RuntimeError(self.ns + '/joint_states not received')
             rclpy.spin_once(self, timeout_sec=0.1)
 
     def wait_settled(self, target, tolerance=0.01, velocity_tolerance=0.02,
@@ -217,18 +231,37 @@ class PickPlace(Node):
         attached.object.header.frame_id = 'tcp'
         attached.object.id = BOARD_ID
         attached.object.operation = CollisionObject.ADD
-        # tcp z points along the tool (down at the grasp pose). The board top
-        # is 5 mm below tcp, and +z is down, so z = 0.004 keeps the board just
-        # clear of the table instead of resting on it (which would make the
-        # attached board collide with the table at the start of the lift).
-        attached.object.pose.position.z = 0.004
+        # tcp z points along the tool (down at the grasp pose). The plate
+        # face is at tcp, so the board centre sits half a thickness below it
+        # (+z = 0.004). That matches the physical weld pose and keeps the
+        # board just clear of the table instead of resting on it.
+        attached.object.pose.position.z = SUCTION_OFFSET
         attached.touch_links = ['tcp', 'tool0', 'vacuum_plate', 'link_6']
         scene.robot_state.is_diff = True
         scene.robot_state.attached_collision_objects.append(attached)
         self.apply_scene(scene)
         self.get_logger().info('PCB attached to tcp (virtual suction)')
 
-    def detach_board(self, bin_x, bin_y):
+    def clear_attached(self):
+        """Remove the attached board from this arm's planning scene.
+
+        Unlike detach_board it does not put the board back into the world,
+        which is what recovery wants after a failed transfer.
+        """
+        scene = PlanningScene()
+        scene.is_diff = True
+        attached = AttachedCollisionObject()
+        attached.link_name = 'tcp'
+        attached.object.header.frame_id = 'base_link'
+        attached.object.id = BOARD_ID
+        attached.object.operation = CollisionObject.REMOVE
+        scene.robot_state.is_diff = True
+        scene.robot_state.attached_collision_objects.append(attached)
+        self.apply_scene(scene)
+
+    def detach_board(self, bin_x, bin_y, z=None):
+        if z is None:
+            z = BOARD_CENTER_Z
         scene = PlanningScene()
         scene.is_diff = True
         attached = AttachedCollisionObject()
@@ -239,7 +272,7 @@ class PickPlace(Node):
         scene.robot_state.is_diff = True
         scene.robot_state.attached_collision_objects.append(attached)
         # Put the board back in the world where it was placed.
-        placed = make_pose(bin_x, bin_y, BOARD_CENTER_Z)
+        placed = make_pose(bin_x, bin_y, z)
         placed.orientation = Quaternion(w=1.0)
         scene.world.collision_objects.append(box(BOARD_SIZE, placed, BOARD_ID))
         self.apply_scene(scene)
@@ -247,22 +280,40 @@ class PickPlace(Node):
 
     # ------------------------------------------------------------------ motion
     def solve_ik(self, pose):
-        request = GetPositionIK.Request()
-        ik = request.ik_request
-        ik.group_name = 'arm'
-        ik.avoid_collisions = True
-        ik.timeout.sec = 1
-        ik.pose_stamped.header.frame_id = 'base_link'
-        ik.pose_stamped.pose = pose
-        ik.robot_state.joint_state.name = JOINTS
-        ik.robot_state.joint_state.position = list(self.current)
+        """Solve IK, preferring the solution closest to the current pose.
 
-        future = self.ik_client.call_async(request)
-        rclpy.spin_until_future_complete(self, future, timeout_sec=10.0)
-        response = future.result()
-        if response is None or response.error_code.val != 1:
-            return None, None if response is None else response.error_code.val
-        return list(response.solution.joint_state.position[:6]), 1
+        A single call can return a valid but far-away configuration (e.g. the
+        elbow folded the other way), leaving the arm where the next pose has
+        no solution. Try several seeds and keep the closest solution.
+        """
+        seeds = [list(self.current), list(HOME)]
+        best = None
+        best_distance = None
+        error = None
+        for seed in seeds:
+            request = GetPositionIK.Request()
+            ik = request.ik_request
+            ik.group_name = 'arm'
+            ik.avoid_collisions = True
+            ik.timeout.sec = 1
+            ik.pose_stamped.header.frame_id = 'base_link'
+            ik.pose_stamped.pose = pose
+            ik.robot_state.joint_state.name = JOINTS
+            ik.robot_state.joint_state.position = seed
+
+            future = self.ik_client.call_async(request)
+            rclpy.spin_until_future_complete(self, future, timeout_sec=10.0)
+            response = future.result()
+            if response is None or response.error_code.val != 1:
+                error = None if response is None else response.error_code.val
+                continue
+            solution = list(response.solution.joint_state.position[:6])
+            distance = max(abs(a - b) for a, b in zip(solution, self.current))
+            if best_distance is None or distance < best_distance:
+                best, best_distance = solution, distance
+        if best is None:
+            return None, error
+        return best, 1
 
     def plan_execute_joints(self, target, label):
         if self.current is not None:
@@ -285,8 +336,8 @@ class PickPlace(Node):
             request.planner_id = planner
             request.num_planning_attempts = 20
             request.allowed_planning_time = 15.0
-            request.max_velocity_scaling_factor = 0.1
-            request.max_acceleration_scaling_factor = 0.1
+            request.max_velocity_scaling_factor = self.velocity_scaling
+            request.max_acceleration_scaling_factor = self.velocity_scaling
             request.workspace_parameters = WorkspaceParameters()
             request.workspace_parameters.header.frame_id = 'base_link'
             request.workspace_parameters.min_corner.x = -1.2

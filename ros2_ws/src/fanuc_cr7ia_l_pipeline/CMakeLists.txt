@@ -6,6 +6,7 @@ find_package(ament_cmake REQUIRED)
 install(
   PROGRAMS
     scripts/board_feeder.py
+    scripts/cell_manager.py
     scripts/inspection_node.py
     scripts/decision_node.py
     scripts/sorting_manager.py

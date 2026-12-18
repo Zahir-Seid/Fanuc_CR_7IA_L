@@ -13,6 +13,10 @@
     MATLAB is the separate repository-root `urdf/cr7ial.urdf`.
   -->
   <xacro:arg name="use_sim" default="false"/>
+  <!-- Optional ROS namespace for the gz_ros2_control node (multi-robot). -->
+  <xacro:arg name="ros_namespace" default=""/>
+  <!-- Controller manager parameter file (namespaced keys for multi-robot). -->
+  <xacro:arg name="controllers_yaml" default="$(find fanuc_cr7ia_l_description)/config/ros2_controllers.yaml"/>
 
   <xacro:include filename="cr7ial_cad.urdf"/>
 

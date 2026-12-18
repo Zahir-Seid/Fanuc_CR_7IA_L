@@ -25,12 +25,17 @@ def generate_launch_description():
     gazebo_share = get_package_share_directory('fanuc_cr7ia_l_gazebo')
 
     xacro_file = os.path.join(description_share, 'urdf', 'fanuc_cr7ia_l.urdf.xacro')
-    world_file = os.path.join(gazebo_share, 'world', 'empty.sdf')
+    default_world = os.path.join(gazebo_share, 'world', 'empty.sdf')
     rviz_file = os.path.join(description_share, 'rviz', 'display.rviz')
 
     use_sim_time = LaunchConfiguration('use_sim_time')
     use_rviz = LaunchConfiguration('use_rviz')
     headless = LaunchConfiguration('headless')
+    world = LaunchConfiguration('world')
+    spawn_x = LaunchConfiguration('spawn_x')
+    spawn_y = LaunchConfiguration('spawn_y')
+    spawn_z = LaunchConfiguration('spawn_z')
+    spawn_yaw = LaunchConfiguration('spawn_yaw')
 
     robot_description = ParameterValue(
         Command(['xacro ', xacro_file, ' use_sim:=true']),
@@ -46,13 +51,13 @@ def generate_launch_description():
     gz_plugin_path = _prepend('GZ_SIM_SYSTEM_PLUGIN_PATH', '/opt/ros/jazzy/lib')
 
     gz_gui = ExecuteProcess(
-        cmd=['gz', 'sim', '-r', '-v', '4', world_file],
+        cmd=['gz', 'sim', '-r', '-v', '4', world],
         output='screen',
         condition=UnlessCondition(headless),
     )
     # Headless still runs the server (and therefore physics + controllers).
     gz_server = ExecuteProcess(
-        cmd=['gz', 'sim', '-s', '-r', '-v', '4', world_file],
+        cmd=['gz', 'sim', '-s', '-r', '-v', '4', world],
         output='screen',
         condition=IfCondition(headless),
     )
@@ -62,6 +67,13 @@ def generate_launch_description():
         DeclareLaunchArgument('use_rviz', default_value='false'),
         DeclareLaunchArgument('headless', default_value='false',
                               description='Run the Gazebo server without the GUI'),
+        DeclareLaunchArgument('world', default_value=default_world,
+                              description='Gazebo world SDF file'),
+        DeclareLaunchArgument('spawn_x', default_value='0.0'),
+        DeclareLaunchArgument('spawn_y', default_value='0.0'),
+        DeclareLaunchArgument('spawn_z', default_value='0.127',
+                              description='Mounting surface is z = -0.127'),
+        DeclareLaunchArgument('spawn_yaw', default_value='0.0'),
 
         SetEnvironmentVariable('GZ_SIM_RESOURCE_PATH', gz_resource_path),
         SetEnvironmentVariable('GZ_SIM_SYSTEM_PLUGIN_PATH', gz_plugin_path),
@@ -90,7 +102,8 @@ def generate_launch_description():
                     arguments=[
                         '-topic', 'robot_description',
                         '-name', 'fanuc_cr7ia_l',
-                        '-x', '0', '-y', '0', '-z', '0.127',
+                        '-x', spawn_x, '-y', spawn_y, '-z', spawn_z,
+                        '-Y', spawn_yaw,
                     ],
                     output='screen',
                     parameters=[{'use_sim_time': use_sim_time}],
