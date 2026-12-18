@@ -117,15 +117,30 @@
     </model>
 
 
-    <!-- Handoff pedestal: arm A places here, arm B picks here. -->
-    <model name="handoff">
+    <!--
+      Staging table at the belt end: the camera inspects on the belt, the
+      board is driven here and the sorter arm picks it from this fixed spot.
+    -->
+    <model name="staging">
       <static>true</static>
-      <pose>0.35 1.25 0 0 0 0</pose>
-      <link name="pedestal">
-        <pose>0 0 0.25 0 0 0</pose>
-        <collision name="c"><geometry><box><size>0.12 0.12 0.5</size></box></geometry></collision>
-        <visual name="v"><geometry><box><size>0.12 0.12 0.5</size></box></geometry>
+      <pose>0.35 1.16 0 0 0 0</pose>
+      <link name="top">
+        <pose>0 0 0.485 0 0 0</pose>
+        <collision name="c"><geometry><box><size>0.30 0.25 0.03</size></box></geometry></collision>
+        <visual name="v"><geometry><box><size>0.30 0.25 0.03</size></box></geometry>
           <material><ambient>0.35 0.35 0.4 1</ambient><diffuse>0.4 0.4 0.45 1</diffuse></material></visual>
+      </link>
+      <link name="legs">
+        <visual name="l1"><pose>-0.12 -0.10 0.235 0 0 0</pose><geometry><box><size>0.04 0.04 0.47</size></box></geometry></visual>
+        <visual name="l2"><pose>-0.12 0.10 0.235 0 0 0</pose><geometry><box><size>0.04 0.04 0.47</size></box></geometry></visual>
+        <visual name="l3"><pose>0.12 -0.10 0.235 0 0 0</pose><geometry><box><size>0.04 0.04 0.47</size></box></geometry></visual>
+        <visual name="l4"><pose>0.12 0.10 0.235 0 0 0</pose><geometry><box><size>0.04 0.04 0.47</size></box></geometry></visual>
+      </link>
+      <link name="backstop">
+        <pose>0 0.135 0.53 0 0 0</pose>
+        <collision name="c"><geometry><box><size>0.30 0.02 0.06</size></box></geometry></collision>
+        <visual name="v"><geometry><box><size>0.30 0.02 0.06</size></box></geometry>
+          <material><ambient>0.8 0.5 0.1 1</ambient></material></visual>
       </link>
     </model>
 
