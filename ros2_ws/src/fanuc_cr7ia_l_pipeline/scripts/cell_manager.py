@@ -109,17 +109,6 @@ class CellManager(Node):
         cmd.linear.y = vy
         self.cmd_pubs[self.active_board].publish(cmd)
 
-    def set_vacuum(self, attach):
-        """Weld or release the active board on the vacuum plate."""
-        action = 'attach' if attach else 'detach'
-        topic = f'/vacuum/robot/{self.active_board}/{action}'
-        cmd = ['gz', 'topic', '-t', topic, '-m', 'gz.msgs.Empty', '-p', '']
-        try:
-            subprocess.run(cmd, check=True, capture_output=True, timeout=10)
-            self.get_logger().info(f'vacuum {action} ({self.active_board})')
-        except Exception as exc:  # noqa: BLE001 - keep the cycle going
-            self.get_logger().warning(f'vacuum {action} failed: {exc}')
-
     def set_board_pose(self, variant, x, y, z):
         request = (f'name: "{variant}", position: {{x: {x}, y: {y}, z: {z}}}, '
                    f'orientation: {{w: 1}}')
@@ -236,12 +225,10 @@ class CellManager(Node):
         self.goto_pose_chunked(self.arm_pose((*pick_world[:2], pick_grasp)),
                                'grasp')
         self.arm.attach_board()
-        self.set_vacuum(True)
         self.goto_pose_chunked(self.arm_pose(pick_pre), 'lift')
         self.goto_pose_chunked(self.arm_pose(place_pre), 'pre-place')
         self.goto_pose_chunked(self.arm_pose((*place_world[:2], place_grasp)),
                                'place')
-        self.set_vacuum(False)
         self.arm.clear_attached()
         self.goto_pose_chunked(self.arm_pose(place_pre), 'retreat')
 
@@ -262,8 +249,6 @@ class CellManager(Node):
         raise RuntimeError(f'transfer failed: {last}')
 
     def recover(self, attempt):
-        # Release the physical weld too, or the board stays glued to the arm.
-        self.set_vacuum(False)
         try:
             self.arm.clear_attached()
         except Exception as exc:  # noqa: BLE001
