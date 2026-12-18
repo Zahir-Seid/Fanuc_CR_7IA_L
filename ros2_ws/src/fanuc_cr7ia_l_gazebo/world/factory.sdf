@@ -228,7 +228,7 @@
         </plugin>
       </model>
     <model name="board_missing_pad">
-          <pose>0.3 5 -2.0 0 0 0</pose>
+          <pose>6.0 8 -5.0 0 0 0</pose>
         <link name="link">
           <inertial><mass>0.05</mass>
             <inertia><ixx>1e-4</ixx><iyy>1e-4</iyy><izz>1e-4</izz><ixy>0</ixy><ixz>0</ixz><iyz>0</iyz></inertia>
@@ -288,7 +288,7 @@
         </plugin>
       </model>
     <model name="board_bridge">
-          <pose>0.6 5 -2.0 0 0 0</pose>
+          <pose>7.0 8 -5.0 0 0 0</pose>
         <link name="link">
           <inertial><mass>0.05</mass>
             <inertia><ixx>1e-4</ixx><iyy>1e-4</iyy><izz>1e-4</izz><ixy>0</ixy><ixz>0</ixz><iyz>0</iyz></inertia>

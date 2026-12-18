@@ -322,6 +322,9 @@ class CellManager(Node):
             except Exception as exc:  # noqa: BLE001 - keep the cell alive
                 self.get_logger().error(f'cycle {number} failed: {exc}')
                 self.publish_cmd(0.0)
+                if self.active_board is not None:
+                    # Do not leave the board lying in view after a failure.
+                    self.set_board_pose(self.active_board, 5.0, 8.0, -5.0)
             number += 1
 
 
