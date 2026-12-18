@@ -49,9 +49,11 @@ ros2 launch fanuc_cr7ia_l_bringup cell.launch.py headless:=true \
 
 Result: `board_ok -> accept`, `board_missing_pad -> reject (missing_pad)`,
 `board_bridge -> reject (solder_bridge)`. Each board was welded to the
-vacuum plate during transfer (the arm lifts it to ~0.62 m) and released
-into its bin; final board centres were `(1.10, 0.55, 0.504)` (accept) and
+vacuum plate during transfer (the arm lifts it to ~0.60 m) with its top
+~2 mm below the plate face, then released and placed in its bin; final
+board centres were `(1.10, 0.55, 0.504)` (accept) and
 `(1.10, 0.76 / 0.84, 0.504)` (reject, two boards side by side).
+Cycles take ~32-36 s each at 8% joint speed.
 
 ## Findings
 
@@ -68,11 +70,21 @@ into its bin; final board centres were `(1.10, 0.55, 0.504)` (accept) and
   visual disappears); pads are modelled as gold cylinder geometry instead.
 - Gazebo camera images are `rgb8`; convert to BGR before OpenCV.
 - `vacuum_plate` is not a Gazebo link (fixed-joint lumping); use `link_6`.
-- The vacuum plate hangs ~55 mm below `tcp`; `SUCTION_OFFSET` accounts for it.
+- The vacuum plate face is flush with `tcp` (the 33 mm plate spans `tool0`
+  to `tcp`), so there is no stand-off below it. The pick puts `tcp`
+  `2 mm` above the board top, which makes the welded board sit visually
+  against the suction face during carry. `SUCTION_OFFSET` is only the
+  attached-board centre offset (`BOARD_SIZE / 2`) for the planning scene.
 - J5 tracking is the sensitive joint in Gazebo (position-only interface),
-  and the position-only controller lags at speed, so the cell moves at 3%
-  speed. The belts/bins were padded with collision geometry to keep the
-  grasps clear.
+  and the position-only controller lags at speed. The cell runs at 8%
+  joint speed in 0.8 rad chunks; this is stable after validating with the
+  controller tolerances unchanged.
+- Bins close to the arm base (`reject`, `review`) cannot reach the floor
+  with the tool pointing down without `link_2` / `link_4` self-collision.
+  Release clearance is per bin (`0.02` accept, `0.05` reject, `0.10`
+  review) and `place_in_bin` then sets the board onto the bin floor.
+- The belts/bins were padded with collision geometry to keep the grasps
+  clear.
 
 ## Cell layout
 
