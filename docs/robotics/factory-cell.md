@@ -6,11 +6,13 @@ accept / reject / review bins.
 
 ## Design decisions
 
-- **Layout**: single CR-7iA/L sorter arm at world `(0.85, 1.0)`; an L-shaped
-  infeed conveyor with an inspection camera over its stop point; a static
-  staging table at the belt end; three sorting bins. The earlier two-arm
-  layout (`dual_arm.launch.py`, `dual_moveit.launch.py`) is kept as a
-  separate experiment.
+- **Layout**: single CR-7iA/L sorter arm at world `(0.85, 1.0)` on its
+  0.127 m mounting surface; an L-shaped infeed conveyor with an inspection
+  camera over its stop point; a static staging table at the belt end; three
+  sorting bins. Work surfaces are raised to match the base-frame work plane
+  (belt, staging and bin floors at world z = 0.627; robot `base_link` at
+  world z = 0.127). The earlier two-arm layout (`dual_arm.launch.py`,
+  `dual_moveit.launch.py`) is kept as a separate experiment.
 - **Vision source**: Gazebo camera images (real rendered frames), not the
   synthetic feeder.
 - **Belt drive**: kinematic. The boards are plain dynamic bodies; the
@@ -49,11 +51,12 @@ ros2 launch fanuc_cr7ia_l_bringup cell.launch.py headless:=true \
 
 Result: `board_ok -> accept`, `board_missing_pad -> reject (missing_pad)`,
 `board_bridge -> reject (solder_bridge)`. Each board was welded to the
-vacuum plate during transfer (the arm lifts it to ~0.60 m) with its top
-~2 mm below the plate face, then released and placed in its bin; final
-board centres were `(1.10, 0.55, 0.504)` (accept) and
-`(1.10, 0.76 / 0.84, 0.504)` (reject, two boards side by side).
-Cycles take ~32-36 s each at 8% joint speed.
+vacuum plate during transfer with its top ~2 mm below the plate face
+(live FK telemetry measured a ~2.5 mm gap at lift-off closing to ~0 mm
+during carry), then released and placed in its bin; final board centres
+were `(1.10, 0.55, 0.631)` (accept) and `(1.10, 0.76 / 0.84, 0.631)`
+(reject, two boards side by side). Cycles take ~32-36 s each at 8% joint
+speed.
 
 ## Findings
 
@@ -75,6 +78,12 @@ Cycles take ~32-36 s each at 8% joint speed.
   `2 mm` above the board top, which makes the welded board sit visually
   against the suction face during carry. `SUCTION_OFFSET` is only the
   attached-board centre offset (`BOARD_SIZE / 2`) for the planning scene.
+- `base_link` is spawned 127 mm above the floor. `cell_manager.arm_pose`
+  maps world points to `base_link` by subtracting `(0.85, 1.0, 0.127)`. Ignoring the
+  offset commanded every arm pose 127 mm too high in the world (the
+  13 cm plate-to-board gap in the GUI). Raising the work surfaces by
+  127 mm and subtracting it in `arm_pose` keeps the validated base-frame
+  work heights unchanged and closes the physical gap.
 - J5 tracking is the sensitive joint in Gazebo (position-only interface),
   and the position-only controller lags at speed. The cell runs at 8%
   joint speed in 0.8 rad chunks; this is stable after validating with the
@@ -91,7 +100,10 @@ Cycles take ~32-36 s each at 8% joint speed.
 The belt is L-shaped: an infeed leg along +x, a round quarter-turn corner
 (`CORNER = (0.2, 0.15)`, radius 0.15), and an outfeed leg along +y with the
 inspection stop at y = 0.75. The staging table is at y = 1.13, and the bins
-are centred at x = 1.10 with y = 0.55 / 0.80 / 1.05.
+are centred at x = 1.10 with y = 0.55 / 0.80 / 1.05. Belt, staging and bin
+floor tops are at world z = 0.627 (board centres at 0.631); the robot
+`base_link` is at world z = 0.127. The camera gantry is raised with the
+belt so the inspection framing is unchanged.
 
 ## Later work (TODO)
 
@@ -108,11 +120,15 @@ are centred at x = 1.10 with y = 0.55 / 0.80 / 1.05.
 
 ## Notes
 
-- A stale `gz sim` process from a killed launch keeps serving the old
-  world; kill it before relaunching or changes silently do not apply.
+- A stale `gz sim` process (the launcher is a `ruby` process, not `gz`)
+  from a killed launch keeps serving the old world, and stale
+  `cell_manager`/`inspection_node`/`decision_node` processes can keep
+  commanding the same arm. Kill them before relaunching or changes
+  silently do not apply.
 - The rendered pad grid needs the camera on the board axis; a 5 cm offset
   cuts the fourth row from the frame.
-- Belt height matters: at 0.23 m the wrist was nearly singular
-  (`|sin q5| = 0.14`) and IK failed; the cell works at 0.5 m.
+- Work-plane height matters: at 0.23 m the wrist was nearly singular
+  (`|sin q5| = 0.14`) and IK failed; the cell works with a 0.50 m
+  base-frame work plane (world z = 0.627 on the 0.127 m mount).
 - The earlier two-arm setup runs each arm's own `controller_manager` in a
   namespace via `ros_namespace`, with `ros2_controllers_dual.yaml`.
