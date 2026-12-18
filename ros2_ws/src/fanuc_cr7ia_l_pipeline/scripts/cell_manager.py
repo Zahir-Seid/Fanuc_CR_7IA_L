@@ -32,9 +32,7 @@ import gz.msgs10.pose_pb2 as pose_pb2
 import gz.msgs10.stringmsg_pb2 as stringmsg_pb2
 from rclpy.node import Node
 
-from fanuc_cr7ia_l_demo.pick_place import (
-    SUCTION_OFFSET, PickPlace, make_pose,
-)
+from fanuc_cr7ia_l_demo.pick_place import PickPlace, make_pose
 from fanuc_cr7ia_l_interfaces.msg import SortCommand
 from geometry_msgs.msg import PoseStamped
 
@@ -63,9 +61,18 @@ BOARD_VARIANTS = ['board_ok', 'board_missing_pad', 'board_bridge']
 # Idle variants wait far away and below the floor, out of sight of the cell.
 PARK_POS = {v: (6.0 + i, 8.0, -5.0) for i, v in enumerate(BOARD_VARIANTS)}
 
-# Suction face heights used for the arm transfers.
-PICK_CLEARANCE = 0.002   # just touch the board top at the pick
+# Suction face heights used for the arm transfers. Both are measured from
+# the belt/bin top surface; the board adds its own thickness (2 * BOARD_HALF).
+PICK_CLEARANCE = 0.002   # plate just above the board top at the pick
 PLACE_CLEARANCE = 0.02   # stay above the bin floor (IK collision margin)
+# Bins closer to the arm base cannot be reached as low with the tool pointing
+# down: upper arm and forearm self-collide. Release a little higher and let
+# place_in_bin put the board on the bin floor.
+BIN_PLACE_CLEARANCE = {
+    'accept': 0.02,
+    'reject': 0.05,
+    'review': 0.10,
+}
 BIN_SLOT_OFFSET = 0.04   # two boards share a 0.16 m bin side by side
 
 
@@ -73,7 +80,7 @@ class CellManager(Node):
     def __init__(self):
         super().__init__('cell_manager')
         self.arm = PickPlace('arm_controller', namespace='',
-                             velocity_scaling=0.03)
+                             velocity_scaling=0.08)
 
         self.board_x = None
         self.board_xy = {}
@@ -349,11 +356,9 @@ class CellManager(Node):
             self.arm.plan_execute_joints(target, f'{label} [{k}/{chunks}]')
 
     def transfer(self, pick_world, place_world, pick_board_z, place_board_z,
-                 approach=0.10):
-        pick_grasp = (pick_board_z + BOARD_HALF + SUCTION_OFFSET
-                      + PICK_CLEARANCE)
-        place_grasp = (place_board_z + BOARD_HALF + SUCTION_OFFSET
-                       + PLACE_CLEARANCE)
+                 approach=0.10, place_clearance=PLACE_CLEARANCE):
+        pick_grasp = (pick_board_z + 2.0 * BOARD_HALF + PICK_CLEARANCE)
+        place_grasp = (place_board_z + 2.0 * BOARD_HALF + place_clearance)
         pick_pre = (pick_world[0], pick_world[1], pick_grasp + approach)
         place_pre = (place_world[0], place_world[1], place_grasp + approach)
 
@@ -371,12 +376,13 @@ class CellManager(Node):
         self.goto_pose_chunked(self.arm_pose(place_pre), 'retreat')
 
     def transfer_with_retry(self, pick_world, place_world, pick_board_z,
-                            place_board_z, attempts=2):
+                            place_board_z, place_clearance=PLACE_CLEARANCE,
+                            attempts=2):
         last = None
         for attempt in range(1, attempts + 1):
             try:
                 self.transfer(pick_world, place_world, pick_board_z,
-                              place_board_z)
+                              place_board_z, place_clearance=place_clearance)
                 return
             except Exception as exc:  # noqa: BLE001 - retry then report
                 last = exc
@@ -450,8 +456,10 @@ class CellManager(Node):
 
         try:
             self.drive_to(STAGING[1], 'staging table')
-            self.transfer_with_retry(STAGING, BIN_POS[bin_name], WORK_TOP,
-                                     WORK_TOP)
+            self.transfer_with_retry(
+                STAGING, BIN_POS[bin_name], WORK_TOP, WORK_TOP,
+                place_clearance=BIN_PLACE_CLEARANCE.get(bin_name,
+                                                        PLACE_CLEARANCE))
             self.place_in_bin(self.active_board, bin_name)
             self.get_logger().info(f'cycle {number} sorted into {bin_name}')
         except Exception as exc:  # noqa: BLE001 - keep the cell alive
