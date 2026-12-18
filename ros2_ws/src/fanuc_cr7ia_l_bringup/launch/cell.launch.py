@@ -45,13 +45,13 @@ def generate_launch_description():
         arguments=['/camera/image@sensor_msgs/msg/Image[gz.msgs.Image'],
         output='screen',
     )
+    # Board poses (gz -> ROS). cell_manager drives the belt and parks boards
+    # directly over gz-transport (set_pose service and vacuum topics).
     board_bridge = Node(
         package='ros_gz_bridge',
         executable='parameter_bridge',
         arguments=[
             *[f'/model/{v}/pose@geometry_msgs/msg/PoseStamped[gz.msgs.Pose'
-              for v in ('board_ok', 'board_missing_pad', 'board_bridge')],
-            *[f'/model/{v}/cmd_vel@geometry_msgs/msg/Twist]gz.msgs.Twist'
               for v in ('board_ok', 'board_missing_pad', 'board_bridge')],
         ],
         output='screen',

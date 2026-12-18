@@ -40,14 +40,12 @@ def generate_launch_description():
         output='screen',
     )
 
-    # Board pose (gz -> ROS) and belt velocity command (ROS -> gz).
+    # Board poses (gz -> ROS). The world is driven over gz-transport.
     board_bridge = Node(
         package='ros_gz_bridge',
         executable='parameter_bridge',
         arguments=[
             *[f'/model/{v}/pose@geometry_msgs/msg/PoseStamped[gz.msgs.Pose'
-              for v in ('board_ok', 'board_missing_pad', 'board_bridge')],
-            *[f'/model/{v}/cmd_vel@geometry_msgs/msg/Twist]gz.msgs.Twist'
               for v in ('board_ok', 'board_missing_pad', 'board_bridge')],
         ],
         output='screen',
