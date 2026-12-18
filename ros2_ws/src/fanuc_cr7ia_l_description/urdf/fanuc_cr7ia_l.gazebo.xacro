@@ -65,4 +65,26 @@
     </plugin>
   </gazebo>
 
+  <!--
+    Physical vacuum attachment: weld a board to the vacuum plate on command.
+    parent_link is link_6: the fixed vacuum_plate link is lumped into it by
+    the SDF conversion. Attach/detach with an Empty message on
+    /vacuum/robot/<board>/attach|detach.
+  -->
+  <xacro:macro name="vacuum_joint" params="board">
+    <gazebo>
+      <plugin filename="gz-sim-detachable-joint-system"
+              name="gz::sim::systems::DetachableJoint">
+        <parent_link>link_6</parent_link>
+        <child_model>${board}</child_model>
+        <child_link>link</child_link>
+        <attach_topic>/vacuum/robot/${board}/attach</attach_topic>
+        <detach_topic>/vacuum/robot/${board}/detach</detach_topic>
+      </plugin>
+    </gazebo>
+  </xacro:macro>
+  <xacro:vacuum_joint board="board_ok"/>
+  <xacro:vacuum_joint board="board_missing_pad"/>
+  <xacro:vacuum_joint board="board_bridge"/>
+
 </robot>
