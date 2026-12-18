@@ -140,7 +140,7 @@ class CellManager(Node):
             if other == variant:
                 self.set_board_pose(other, *BELT_START)
             else:
-                self.set_board_pose(other, i * 0.3, 5.0, 0.004)
+                self.set_board_pose(other, i * 0.3, 5.0, -2.0)
         self.nominal = BELT_START[:2]
         self.spin(1.0)
         self.get_logger().info(f'active board: {variant}')
