@@ -109,17 +109,6 @@ class CellManager(Node):
         cmd.linear.y = vy
         self.cmd_pubs[self.active_board].publish(cmd)
 
-    def set_vacuum(self, attach):
-        """Weld or release the active board on the vacuum plate."""
-        action = 'attach' if attach else 'detach'
-        topic = f'/vacuum/robot/{self.active_board}/{action}'
-        cmd = ['gz', 'topic', '-t', topic, '-m', 'gz.msgs.Empty', '-p', '']
-        try:
-            subprocess.run(cmd, check=True, capture_output=True, timeout=10)
-            self.get_logger().info(f'vacuum {action} ({self.active_board})')
-        except Exception as exc:  # noqa: BLE001 - keep the cycle going
-            self.get_logger().warning(f'vacuum {action} failed: {exc}')
-
     def set_board_pose(self, variant, x, y, z):
         request = (f'name: "{variant}", position: {{x: {x}, y: {y}, z: {z}}}, '
                    f'orientation: {{w: 1}}')
@@ -140,7 +129,7 @@ class CellManager(Node):
             if other == variant:
                 self.set_board_pose(other, *BELT_START)
             else:
-                self.set_board_pose(other, i * 0.3, 5.0, -2.0)
+                self.set_board_pose(other, i * 0.3, 5.0, 0.004)
         self.nominal = BELT_START[:2]
         self.spin(1.0)
         self.get_logger().info(f'active board: {variant}')
@@ -225,14 +214,10 @@ class CellManager(Node):
 
     def transfer(self, pick_world, place_world, pick_board_z, place_board_z,
                  approach=0.10):
-        # Just touch at the pick; at the place keep the board above the bin
-        # rim (IK fails on the collision margin otherwise).
-        pick_clearance = 0.002
-        place_clearance = 0.02
         pick_grasp = (pick_board_z + BOARD_HALF + SUCTION_OFFSET
-                      + pick_clearance)
+                      + GRASP_CLEARANCE)
         place_grasp = (place_board_z + BOARD_HALF + SUCTION_OFFSET
-                       + place_clearance)
+                       + GRASP_CLEARANCE)
         pick_pre = (pick_world[0], pick_world[1], pick_grasp + approach)
         place_pre = (place_world[0], place_world[1], place_grasp + approach)
 
@@ -240,12 +225,10 @@ class CellManager(Node):
         self.goto_pose_chunked(self.arm_pose((*pick_world[:2], pick_grasp)),
                                'grasp')
         self.arm.attach_board()
-        self.set_vacuum(True)
         self.goto_pose_chunked(self.arm_pose(pick_pre), 'lift')
         self.goto_pose_chunked(self.arm_pose(place_pre), 'pre-place')
         self.goto_pose_chunked(self.arm_pose((*place_world[:2], place_grasp)),
                                'place')
-        self.set_vacuum(False)
         self.arm.clear_attached()
         self.goto_pose_chunked(self.arm_pose(place_pre), 'retreat')
 
@@ -319,7 +302,12 @@ class CellManager(Node):
         self.board_at_stop = True
         bin_name = self.wait_for_decision()
 
-        self.drive_to(STAGING[1], 'staging table')
+        # Stop at the belt end and hand the board to the table: driving
+        # across the table edge makes the velocity-controlled board
+        # catch the lip and get ejected by the solver.
+        self.drive_to(STAGING[1] - 0.11, 'belt end')
+        self.set_board_pose(self.active_board, *STAGING, BOARD_Z)
+        self.spin(0.5)
         self.transfer_with_retry(STAGING, BIN_POS[bin_name], WORK_TOP,
                                  WORK_TOP)
         self.set_board_pose(self.active_board, *BIN_POS[bin_name], BOARD_Z)
