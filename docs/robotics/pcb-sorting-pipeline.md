@@ -94,8 +94,14 @@ of silently falling back. The ResNet checkpoint is not available locally, so
 > the YOLO models are validated for real-image streams and selectable per
 > launch. Full tables and method: [`vision-validation.md`](vision-validation.md).
 
+YOLO results also carry all surviving boxes (`detection_labels`,
+`detection_confidences`, flattened normalized `detection_boxes`) so the viewer
+can draw every detection, not only the top one.
+
 Verdicts: `PASS` (0), `DEFECTIVE` (1), `REVIEW` (2). The Gazebo GUI shows the
-live annotated camera view and verdict in a floating `ImageDisplay` panel
+live annotated camera view and verdict in a floating `ImageDisplay` panel.
+For presentation, `cell.launch.py inspection_source:=dataset
+dataset_dir:=...` feeds real dataset photos through the same panel with YOLO
 (see [`factory-cell.md`](factory-cell.md) and
 [`vision-validation.md`](vision-validation.md)).
 

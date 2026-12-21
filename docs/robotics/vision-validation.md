@@ -225,8 +225,10 @@ anchored top-right of the 3D View), not a texture on the PCB model.
   (true only while a board is waiting at the camera stop). It overlays a
   colour-coded verdict banner (`PASS` green, `DEFECTIVE` red, `REVIEW` amber),
   confidence, the target bin (mirroring `decision_min_confidence` so the
-  displayed bin matches the actual routing), a footer with defect type/report
-  and a marker at the defect location.
+  displayed bin matches the actual routing), a footer with defect
+  type/report/board id, a marker at the defect location for OpenCV, and every
+  surviving YOLO bounding box with its class and confidence. `InspectionResult`
+  carries the detection labels, confidences and normalized boxes.
 - Outside the inspection stop the panel shows the raw scene with an idle
   banner; while a board is at the stop but before a result arrives it shows
   `INSPECTING ...`. This prevents a stale verdict from an empty camera frame
@@ -235,8 +237,44 @@ anchored top-right of the 3D View), not a texture on the PCB model.
   `inspection_view:=raw` (show the unannotated camera image) or
   `inspection_view:=off` (do not start the viewer). The raw ROS topic
   `/camera/image` remains unchanged for other consumers.
+- The three coloured decision bins rest on a static grey support table
+  (tabletop `0.16 x 0.66 x 0.03 m` plus four legs) in `factory.sdf`, also
+  added to the MoveIt planning scene; `factory.sdf` shows the bins sitting on
+  the table instead of floating at z = 0.6 m.
 
-![Live inspection panel in Gazebo](../assets/vision/figures/gazebo_inspection_view.png)
+![Live rendered inspection camera panel in Gazebo](../assets/vision/figures/gazebo_inspection_view.png)
+
+### Real dataset image in the panel
+
+For the presentation view, `cell.launch.py` can replace the rendered camera
+source with real held-out dataset images while keeping the same Gazebo panel
+and YOLO backend:
+
+```bash
+source /opt/ros/jazzy/setup.bash
+source ros2_ws/install/setup.bash
+ros2 launch fanuc_cr7ia_l_bringup cell.launch.py \
+  inspection_source:=dataset \
+  dataset_dir:=$PWD/Local/vision-data/bare/dataset/final_bare/images/test \
+  dataset_interval:=4.0 \
+  inspection_backend:=yolo \
+  inspection_model:=$PWD/Local/vision-data/weights/pcb-bare-board-defect-detection-yolo26s.pt \
+  inspection_thresholds:=$PWD/Local/vision-data/bare/thresholds.json \
+  inspection_imgsz:=1024 inspection_device:=0 \
+  inspection_python:=$PWD/Local/.venv/bin/python \
+  decision_min_confidence:=0.0
+```
+
+`dataset_feeder.py` reads images only from the given local directory (under
+gitignored `Local/`), publishes `pcb/board_id` and the frame on
+`/inspection/source/image`, and cycles at `dataset_interval` seconds
+(`dataset_shuffle:=true` gives a deterministic shuffled order). The viewer
+matches each `InspectionResult` to the current board id, resizes large photos
+to fit the panel and draws all surviving YOLO boxes. In dataset mode the cell
+manager and MoveIt stay off, so the arm is static and the validated OpenCV
+cell is untouched; the default remains `inspection_source:=sim`.
+
+![Real dataset PCB photo with YOLO detection box in the Gazebo panel](../assets/vision/figures/gazebo_dataset_view.png)
 
 Synthetic viewer overlays (PASS and DEFECTIVE with defect-location marker):
 
@@ -246,14 +284,20 @@ Synthetic viewer overlays (PASS and DEFECTIVE with defect-location marker):
 
 Validated on `experiment/vision-validation`:
 
-- Headless three-cycle regression:
+- Headless three-cycle regression with the bin support table:
   `ros2 launch fanuc_cr7ia_l_bringup cell.launch.py headless:=true cycles:=3 variants:=board_ok,board_missing_pad,board_bridge`
   routed `board_ok -> accept`, `board_missing_pad -> reject (missing_pad)`,
-  `board_bridge -> reject (solder_bridge)`, unchanged from the OpenCV baseline.
+  `board_bridge -> reject (solder_bridge)`, unchanged from the OpenCV
+  baseline.
 - GUI run (`headless:=false cycles:=1 variants:=board_ok`) with a clean
-  process set rendered the real camera image in the Gazebo panel with the
-  `PASS | conf 1.00 | bin: accept | no defect | 12/12 pads, no bridges`
-  overlay (screenshot above).
+  process set rendered the real rendered camera image in the Gazebo panel
+  with the `PASS | conf 1.00 | bin: accept | no defect | 12/12 pads, no
+  bridges` overlay (screenshot above).
+- GUI dataset presentation run with the bare-board YOLO26s backend showed a
+  clean real test photo as `PASS` and a real short-circuit test photo as
+  `DEFECTIVE`, confidence 0.55, `short` box drawn, bin `reject` (screenshot
+  above; `decision_min_confidence:=0.0`). The long photo filename and
+  detection class/confidence appear in the footer.
 - ROS smoke test under `Local/.venv/bin/python` with the YOLO backend
   (`pipeline.launch.py sim:=false dry_run:=true inspection_backend:=yolo ...`)
   loaded the model on GPU, logged
@@ -312,6 +356,10 @@ cross-domain tables above use `0.6` for the decision routing counts).
   images and 179.9 s for 686 solder images; single-frame ROS inference was
   ~0.27 s at `imgsz=800`. A live 10 Hz camera would need decimated frames or
   inspection only at the stop.
+- **Presentation source**: the dataset presentation mode loops through
+  supplied images only; it does not exercise the arm/cell cycle. Dataset
+  photos are shown whole-frame (no tiling), so small defects in high-resolution
+  photos are not pre-cropped.
 - **Vision-guided picking** is not implemented; it remains the documented
   future work in [`factory-cell.md`](factory-cell.md).
 

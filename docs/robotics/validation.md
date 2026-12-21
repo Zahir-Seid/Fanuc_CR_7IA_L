@@ -142,7 +142,8 @@ Full method, per-class tables, provenance and figures:
 | ResNet-18 bare-board classifier | unvalidated (checkpoint unavailable) |
 | Cross-domain check (120 synthetic boards + 3 Gazebo camera frames) | OpenCV exact on synthetic, detects both defective Gazebo frames; both YOLO models miss rendered defects and pass blurred/synthetic boards |
 | Three-cycle headless cell regression | `board_ok -> accept`, `board_missing_pad -> reject`, `board_bridge -> reject` |
-| Gazebo GUI inspection panel | live camera image + verdict overlay verified (`PASS`, conf 1.00, bin accept screenshot in `docs/assets/vision/figures/`) |
+| Gazebo GUI inspection panel | live camera image + verdict overlay verified (`PASS`, conf 1.00, bin accept); dataset presentation mode shows real PCB photo with YOLO box, verdict, confidence, bin and board id (`gazebo_dataset_view.png`) |
+| Bin support table + OpenCV cell regression | three headless cycles after adding the table: `board_ok -> accept`, `board_missing_pad -> reject`, `board_bridge -> reject` |
 | YOLO backend ROS smoke test under `Local/.venv` | model loaded on GPU (`device=0`), results published and consumed by `decision_node`; missing dependency/weights fail fast |
 
 OpenCV remains the default Gazebo inspection backend; YOLO is selectable and

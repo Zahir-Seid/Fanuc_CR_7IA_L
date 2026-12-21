@@ -10,12 +10,16 @@ inspection and an arm that sorts boards into accept / reject / review bins.
 - **Layout**: single CR-7iA/L sorter arm at world `(0.85, 1.0)` on its
   0.127 m mounting surface; an L-shaped infeed conveyor with an inspection
   camera over its stop point; a static staging table at the belt end; three
-  sorting bins. Work surfaces are raised to match the base-frame work plane
-  (belt, staging and bin floors at world z = 0.627; robot `base_link` at
-  world z = 0.127). The earlier two-arm layout (`dual_arm.launch.py`,
-  `dual_moveit.launch.py`) is kept as a separate experiment.
-- **Vision source**: Gazebo camera images (real rendered frames), not the
-  synthetic feeder.
+  coloured sorting bins on a static support table (top surface at world
+  z = 0.597, flush under the bin floors). Work surfaces are raised to match
+  the base-frame work plane (belt, staging and bin floors at world z = 0.627;
+  robot `base_link` at world z = 0.127). The earlier two-arm layout
+  (`dual_arm.launch.py`, `dual_moveit.launch.py`) is kept as a separate
+  experiment.
+- **Vision source**: Gazebo camera images for the default cell, or real held-out
+  dataset photos via `inspection_source:=dataset` for the presentation
+  display (see below). The synthetic `board_feeder` is only used by the
+  standalone pipeline validation, not by the Gazebo cell.
 - **Belt drive**: kinematic. The boards are plain dynamic bodies; the
   cell manager moves the active board along the centreline with Gazebo's
   `/world/factory/set_pose` service over gz-transport. The drive follows the
@@ -43,6 +47,7 @@ inspection and an arm that sorts boards into accept / reject / review bins.
 | 3. Single-arm sorter cell | done (`cell.launch.py`): kinematic belt drive, decision, physical pick/carry/place |
 | 4. Three-variant validation | done: 3 consecutive cycles below |
 | 5. Live inspection display + real vision model validation | done: Gazebo camera panel, YOLO held-out benchmark, cross-domain check ([`vision-validation.md`](vision-validation.md)) |
+| 6. Real-dataset presentation display + bin stand table | done: YOLO boxes over real test photos in the Gazebo panel; bins rest on a table |
 
 Validated headless:
 
@@ -80,7 +85,11 @@ the scene with an idle banner. `inspection_view:=annotated` (default),
 `inspection_view:=raw` and `inspection_view:=off` select the panel behaviour;
 headless launches skip the viewer.
 
-![Inspection camera panel in Gazebo](../assets/vision/figures/gazebo_inspection_view.png)
+The three bin plates sit on a static grey support table (tabletop
+`0.16 x 0.66 x 0.03 m` at `(1.10, 0.80, 0.582)` plus four legs) defined in
+`factory.sdf` and added as a collision box to the MoveIt planning scene in
+`cell_manager`. The table footprint matches the bin footprint so the arm's
+initial homing sweep clears it; the bin placement heights are unchanged.
 
 The default inspection backend stays OpenCV. YOLO models are selectable via
 `inspection_backend:=yolo` with `inspection_model`, `inspection_thresholds`,
@@ -89,6 +98,38 @@ The default inspection backend stays OpenCV. YOLO models are selectable via
 PCB photographs but do not transfer to the flat rendered Gazebo boards (see
 [`vision-validation.md`](vision-validation.md) and
 [`pcb-sorting-pipeline.md`](pcb-sorting-pipeline.md)).
+
+### Real dataset presentation mode
+
+To show real dataset photos in the same Gazebo panel instead of the simulated
+camera, set `inspection_source:=dataset` and point `dataset_dir` at a local
+image folder (kept under gitignored `Local/`):
+
+```bash
+source /opt/ros/jazzy/setup.bash
+source ros2_ws/install/setup.bash
+ros2 launch fanuc_cr7ia_l_bringup cell.launch.py \
+  inspection_source:=dataset \
+  dataset_dir:=$PWD/Local/vision-data/bare/dataset/final_bare/images/test \
+  dataset_interval:=4.0 \
+  inspection_backend:=yolo \
+  inspection_model:=$PWD/Local/vision-data/weights/pcb-bare-board-defect-detection-yolo26s.pt \
+  inspection_thresholds:=$PWD/Local/vision-data/bare/thresholds.json \
+  inspection_imgsz:=1024 inspection_device:=0 \
+  inspection_python:=$PWD/Local/.venv/bin/python \
+  decision_min_confidence:=0.0
+```
+
+`dataset_feeder.py` publishes `pcb/board_id` and the image on
+`/inspection/source/image` (a deterministic order, or shuffled with
+`dataset_shuffle:=true`). The viewer matches each result to the current board
+id and draws every surviving YOLO box, the verdict, confidence, target bin and
+board id; `InspectionResult` carries the detection boxes for this. In dataset
+mode the cell manager and MoveIt are skipped, so the arm stays still and the
+validated OpenCV factory cycle is untouched. The raw `/camera/image` chain is
+unchanged for `inspection_source:=sim` (the default).
+
+![Real dataset photo with YOLO boxes in the Gazebo inspection panel](../assets/vision/figures/gazebo_dataset_view.png)
 
 ## Findings
 
@@ -126,6 +167,10 @@ PCB photographs but do not transfer to the flat rendered Gazebo boards (see
   review) and `place_in_bin` then sets the board onto the bin floor.
 - The belts/bins were padded with collision geometry to keep the grasps
   clear.
+- The bin support table collision initially reached 4 cm closer to the arm
+  base and blocked the startup homing sweep (`PATH_TOLERANCE_VIOLATED`).
+  Shrinking the tabletop to the exact bin footprint (`0.16 x 0.66 m`) clears
+  the sweep while still supporting all three bins.
 
 ## Cell layout
 
