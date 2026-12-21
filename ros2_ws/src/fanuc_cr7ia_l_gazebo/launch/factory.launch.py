@@ -5,8 +5,9 @@ from launch import LaunchDescription
 from launch.actions import (
     DeclareLaunchArgument, IncludeLaunchDescription, TimerAction,
 )
+from launch.conditions import IfCondition
 from launch.launch_description_sources import PythonLaunchDescriptionSource
-from launch.substitutions import LaunchConfiguration
+from launch.substitutions import LaunchConfiguration, PythonExpression
 from launch_ros.actions import Node
 
 
@@ -32,11 +33,15 @@ def generate_launch_description():
         }.items(),
     )
 
-    # Inspection camera on the belt stop point.
+    # Inspection camera on the belt stop point; the annotated view feeds the
+    # Gazebo ImageDisplay panel.
     camera_bridge = Node(
         package='ros_gz_bridge',
         executable='parameter_bridge',
-        arguments=['/camera/image@sensor_msgs/msg/Image[gz.msgs.Image'],
+        arguments=[
+            '/camera/image@sensor_msgs/msg/Image[gz.msgs.Image',
+            '/inspection/image_annotated@sensor_msgs/msg/Image]gz.msgs.Image',
+        ],
         output='screen',
     )
 
@@ -49,6 +54,21 @@ def generate_launch_description():
               for v in ('board_ok', 'board_missing_pad', 'board_bridge')],
         ],
         output='screen',
+    )
+
+    inspection_viewer = Node(
+        package='fanuc_cr7ia_l_pipeline',
+        executable='inspection_viewer.py',
+        output='screen',
+        condition=IfCondition(PythonExpression([
+            "'", headless, "' != 'true'",
+        ])),
+        parameters=[{
+            'image_topic': '/camera/image',
+            'result_topic': '/pcb/inspection_result',
+            'output_topic': '/inspection/image_annotated',
+            'require_status': False,
+        }],
     )
 
     inspection = Node(
@@ -69,5 +89,6 @@ def generate_launch_description():
         simulation,
         camera_bridge,
         board_bridge,
+        inspection_viewer,
         inspection,
     ])

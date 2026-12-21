@@ -1,0 +1,177 @@
+{
+  "conf_floor": 0.01,
+  "dataset_root": "Local/vision-data/solder/dataset/final_solder",
+  "device": "0",
+  "environment": {
+    "cuda_available": true,
+    "gpu": "NVIDIA GeForce GTX 1650",
+    "numpy": "2.5.5",
+    "opencv": "5.1.0",
+    "platform": "Linux-7.0.0-44-generic-x86_64-with-glibc2.39",
+    "python": "3.12.3",
+    "torch": "2.15.0+cu132",
+    "ultralytics": "8.4.236"
+  },
+  "imgsz": 800,
+  "iou": 0.7,
+  "model": "pcb-solder-defect-yolo26m",
+  "model_path": "Local/vision-data/weights/pcb-solder-defect-detection-yolo26m.pt",
+  "model_sha256": "78ab4614411aff641756a077a862749488f30509aa5a06cfacd64f64f44246c6",
+  "num_images": 686,
+  "operating_point": {
+    "decision_min_confidence": 0.6,
+    "image_level": {
+      "f1": 0.9558232931726908,
+      "false_negative_rate": 0.08108108108108103,
+      "false_positive_rate": 0.00234192037470726,
+      "fn": 21,
+      "fp": 1,
+      "precision": 0.99581589958159,
+      "recall": 0.918918918918919,
+      "tn": 426,
+      "tp": 238
+    },
+    "num_images": 686,
+    "operating_thresholds": {
+      "burn": 0.224,
+      "excess_solder": 0.349,
+      "insufficient_solder": 0.297,
+      "missing_component": 0.381,
+      "oxidation": 0.228,
+      "physical_damage": 0.214,
+      "shifted_component": 0.389,
+      "solder_bridge": 0.417,
+      "solder_void": 0.249
+    },
+    "per_class": {
+      "burn": {
+        "f1": 0.5714285714285714,
+        "false_negative_rate": 0.4375,
+        "fn": 14,
+        "fp": 13,
+        "max_surviving_confidence": 0.9503174424171448,
+        "precision": 0.5806451612903226,
+        "recall": 0.5625,
+        "tp": 18
+      },
+      "excess_solder": {
+        "f1": 0.8389830508474576,
+        "false_negative_rate": 0.13913043478260867,
+        "fn": 16,
+        "fp": 22,
+        "max_surviving_confidence": 0.8877944350242615,
+        "precision": 0.8181818181818182,
+        "recall": 0.8608695652173913,
+        "tp": 99
+      },
+      "insufficient_solder": {
+        "f1": 0.8872180451127819,
+        "false_negative_rate": 0.048387096774193505,
+        "fn": 9,
+        "fp": 36,
+        "max_surviving_confidence": 0.859939455986023,
+        "precision": 0.8309859154929577,
+        "recall": 0.9516129032258065,
+        "tp": 177
+      },
+      "missing_component": {
+        "f1": 0.9333333333333333,
+        "false_negative_rate": 0.05405405405405406,
+        "fn": 4,
+        "fp": 6,
+        "max_surviving_confidence": 0.9233226776123047,
+        "precision": 0.9210526315789473,
+        "recall": 0.9459459459459459,
+        "tp": 70
+      },
+      "oxidation": {
+        "f1": 0.0,
+        "false_negative_rate": 0.0,
+        "fn": 0,
+        "fp": 1,
+        "max_surviving_confidence": 0.3002018332481384,
+        "precision": 0.0,
+        "recall": 0.0,
+        "tp": 0
+      },
+      "physical_damage": {
+        "f1": 0.9375,
+        "false_negative_rate": 0.0625,
+        "fn": 1,
+        "fp": 1,
+        "max_surviving_confidence": 0.9151931405067444,
+        "precision": 0.9375,
+        "recall": 0.9375,
+        "tp": 15
+      },
+      "shifted_component": {
+        "f1": 0.8857142857142857,
+        "false_negative_rate": 0.0,
+        "fn": 0,
+        "fp": 8,
+        "max_surviving_confidence": 0.9474517703056335,
+        "precision": 0.7948717948717948,
+        "recall": 1.0,
+        "tp": 31
+      },
+      "solder_bridge": {
+        "f1": 0.935672514619883,
+        "false_negative_rate": 0.11602209944751385,
+        "fn": 21,
+        "fp": 1,
+        "max_surviving_confidence": 0.9385514855384827,
+        "precision": 0.9937888198757764,
+        "recall": 0.8839779005524862,
+        "tp": 160
+      },
+      "solder_void": {
+        "f1": 0.38095238095238093,
+        "false_negative_rate": 0.7142857142857143,
+        "fn": 20,
+        "fp": 6,
+        "max_surviving_confidence": 0.8041664958000183,
+        "precision": 0.5714285714285714,
+        "recall": 0.2857142857142857,
+        "tp": 8
+      }
+    },
+    "routing_counts": {
+      "gt_clean": {
+        "accept": 426,
+        "reject_false": 0,
+        "review": 1
+      },
+      "gt_defective": {
+        "accept_missed": 21,
+        "reject": 216,
+        "review": 22
+      },
+      "gt_uncertain": {
+        "accept": 0,
+        "reject": 0,
+        "review": 0
+      }
+    }
+  },
+  "prediction_seconds": 179.8536868095398,
+  "split": "test",
+  "thresholds_path": "Local/vision-data/solder/thresholds.json",
+  "thresholds_sha256": "28a3f8e93e99985d2c5c9a8f646c54a72d131a9d477b6568a3eff16bedef6ae7",
+  "validation": {
+    "map50": 0.8827662499716118,
+    "map50_95": 0.6381256470471158,
+    "mean_precision": 0.8239135960405879,
+    "mean_recall": 0.8826111475240634,
+    "per_class_ap50_95": {
+      "burn": 0.5092809880918604,
+      "excess_solder": 0.5472265054881152,
+      "insufficient_solder": 0.5204845516021239,
+      "missing_component": 0.7668542079778762,
+      "physical_damage": 0.6916976752620316,
+      "shifted_component": 0.8762099822885515,
+      "solder_bridge": 0.6144473406310076,
+      "solder_void": 0.5788039250353606
+    },
+    "seconds": 91.35533213615417
+  }
+}

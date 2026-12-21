@@ -130,7 +130,30 @@ the image.
 - Full run in Gazebo: **12 boards sorted** (two cycles) by the arm, routing
   matching the ground truth, with no controller errors.
 
-## 6. Regression table
+## 6. Vision models and inspection display
+
+Full method, per-class tables, provenance and figures:
+[`vision-validation.md`](vision-validation.md).
+
+| Check | Result |
+| --- | --- |
+| YOLO26s bare-board detector on held-out real test split (1017 images) | mAP@50 0.9264, mAP@50-95 0.6115; image recall 0.7780, FNR 0.2220, precision 0.9635, FPR 0.1471 |
+| YOLO26m solder detector on held-out real test split (686 images) | mAP@50 0.8828, mAP@50-95 0.6381; image recall 0.9189, FNR 0.0811, precision 0.9958, FPR 0.0023 |
+| ResNet-18 bare-board classifier | unvalidated (checkpoint unavailable) |
+| Cross-domain check (120 synthetic boards + 3 Gazebo camera frames) | OpenCV exact on synthetic, detects both defective Gazebo frames; both YOLO models miss rendered defects and pass blurred/synthetic boards |
+| Three-cycle headless cell regression | `board_ok -> accept`, `board_missing_pad -> reject`, `board_bridge -> reject` |
+| Gazebo GUI inspection panel | live camera image + verdict overlay verified (`PASS`, conf 1.00, bin accept); dataset mode shows the real PCB photo with YOLO box, verdict, confidence, bin and board id while a board is at the stop, and the belt-grey idle panel otherwise (`gazebo_dataset_view.png`) |
+| Bin support table + OpenCV cell regression | three headless cycles after adding the table: `board_ok -> accept`, `board_missing_pad -> reject`, `board_bridge -> reject` |
+| Dataset-mode cell run | two headless cycles with the YOLO backend: `01_clean -> accept`, `02_short -> reject`, both sorted by the arm; one dataset image per inspection stop |
+| Inspection result hold | board stays at the stop until 10 s have elapsed since arrival (YOLO decision at ~3.5 s, so ~6.5 s extra hold); result remains on the panel in the meantime |
+| Verdict display delay | GUI-confirmed: panel shows the PCB photo with `INSPECTING ...` for the first 5 s after arrival, then the verdict until the board leaves (`result_delay`, `RESULT_DELAY` in the start scripts) |
+| Pipeline demo video | 6-minute screen recording of the dataset-mode cell (`docs/assets/vision/video/pipeline_demo.mp4`) |
+| YOLO backend ROS smoke test under `Local/.venv` | model loaded on GPU (`device=0`), results published and consumed by `decision_node`; missing dependency/weights fail fast |
+
+OpenCV remains the default Gazebo inspection backend; YOLO is selectable and
+validated for real-image inputs.
+
+## 7. Regression table
 
 Add a row for every acceptance case; keep expected values derived from the DH
 model, never from the URDF under test.

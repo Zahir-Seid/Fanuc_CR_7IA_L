@@ -1,0 +1,10 @@
+backend,category,total,raw_pass,raw_defective,raw_review,route_accept,route_review,route_reject
+opencv,clean,48,48,0,0,48,0,0
+opencv,defective,57,0,57,0,0,0,57
+opencv,uncertain,15,0,0,15,0,15,0
+yolo_bare_board,clean,48,42,6,0,42,3,3
+yolo_bare_board,defective,57,48,9,0,48,6,3
+yolo_bare_board,uncertain,15,15,0,0,15,0,0
+yolo_solder,clean,48,48,0,0,48,0,0
+yolo_solder,defective,57,56,1,0,56,1,0
+yolo_solder,uncertain,15,15,0,0,15,0,0

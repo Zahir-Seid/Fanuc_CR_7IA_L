@@ -1,0 +1,10 @@
+frame,expected_category,expected_defect,backend,verdict,defect_type,confidence,route,report
+board_bridge,defective,solder_bridge,opencv,DEFECTIVE,solder_bridge,1.0000,reject,merged pad blob (solder bridge)
+board_bridge,defective,solder_bridge,yolo_bare_board,PASS,,1.0000,accept,yolo: no defect detected
+board_bridge,defective,solder_bridge,yolo_solder,PASS,,1.0000,accept,yolo: no defect detected
+board_missing_pad,defective,missing_pad,opencv,DEFECTIVE,missing_pad,1.0000,reject,11/12 pads (missing pad)
+board_missing_pad,defective,missing_pad,yolo_bare_board,PASS,,1.0000,accept,yolo: no defect detected
+board_missing_pad,defective,missing_pad,yolo_solder,PASS,,1.0000,accept,yolo: no defect detected
+board_ok,clean,,opencv,PASS,,1.0000,accept,"12/12 pads, no bridges"
+board_ok,clean,,yolo_bare_board,PASS,,1.0000,accept,yolo: no defect detected
+board_ok,clean,,yolo_solder,PASS,,1.0000,accept,yolo: no defect detected
