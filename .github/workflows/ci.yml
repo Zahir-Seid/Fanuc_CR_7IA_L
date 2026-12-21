@@ -24,6 +24,10 @@ jobs:
       - name: Resolve package dependencies
         run: |
           source /opt/ros/jazzy/setup.bash
+          if [ ! -f /etc/ros/rosdep/sources.list.d/20-default.list ]; then
+            sudo rosdep init
+          fi
+          rosdep update
           cd ros2_ws
           rosdep install --from-paths src --ignore-src -r -y
 

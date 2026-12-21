@@ -31,6 +31,8 @@ local weights/datasets under `Local/` (see
 
 ![Six-minute pipeline demo preview](docs/assets/vision/video/pipeline_demo_preview.gif)
 
+[Full 6-minute video](docs/assets/vision/video/pipeline_demo.mp4)
+
 ## Robot
 
 | Property | Value |
