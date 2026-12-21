@@ -1,0 +1,154 @@
+{
+  "conf_floor": 0.01,
+  "dataset_root": "Local/vision-data/bare/dataset/final_bare",
+  "device": "0",
+  "environment": {
+    "cuda_available": true,
+    "gpu": "NVIDIA GeForce GTX 1650",
+    "numpy": "2.5.5",
+    "opencv": "5.1.0",
+    "platform": "Linux-7.0.0-44-generic-x86_64-with-glibc2.39",
+    "python": "3.12.3",
+    "torch": "2.15.0+cu132",
+    "ultralytics": "8.4.236"
+  },
+  "imgsz": 1024,
+  "iou": 0.7,
+  "model": "pcb-bare-board-yolo26s",
+  "model_path": "Local/vision-data/weights/pcb-bare-board-defect-detection-yolo26s.pt",
+  "model_sha256": "35f38b2c6dbdd4a4c71cf206fdd9589d0f30ef552de3a31e75ac650539f2da7f",
+  "num_images": 1017,
+  "operating_point": {
+    "decision_min_confidence": 0.6,
+    "image_level": {
+      "f1": 0.8608752449379491,
+      "false_negative_rate": 0.22195985832349474,
+      "false_positive_rate": 0.14705882352941177,
+      "fn": 188,
+      "fp": 25,
+      "precision": 0.9634502923976608,
+      "recall": 0.7780401416765053,
+      "tn": 145,
+      "tp": 659
+    },
+    "num_images": 1017,
+    "operating_thresholds": {
+      "missing_hole": 0.745,
+      "mouse_bite": 0.484,
+      "open_circuit": 0.77,
+      "pin_hole": 0.571,
+      "short": 0.406,
+      "spur": 0.382,
+      "spurious_copper": 0.33
+    },
+    "per_class": {
+      "missing_hole": {
+        "f1": 0.6759259259259259,
+        "false_negative_rate": 0.47482014388489213,
+        "fn": 66,
+        "fp": 4,
+        "max_surviving_confidence": 0.8056049942970276,
+        "precision": 0.948051948051948,
+        "recall": 0.5251798561151079,
+        "tp": 73
+      },
+      "mouse_bite": {
+        "f1": 0.8851269649334945,
+        "false_negative_rate": 0.17006802721088432,
+        "fn": 75,
+        "fp": 20,
+        "max_surviving_confidence": 0.8706724643707275,
+        "precision": 0.9481865284974094,
+        "recall": 0.8299319727891157,
+        "tp": 366
+      },
+      "open_circuit": {
+        "f1": 0.28793774319066145,
+        "false_negative_rate": 0.8314350797266514,
+        "fn": 365,
+        "fp": 1,
+        "max_surviving_confidence": 0.8427762389183044,
+        "precision": 0.9866666666666667,
+        "recall": 0.16856492027334852,
+        "tp": 74
+      },
+      "pin_hole": {
+        "f1": 0.9773299748110831,
+        "false_negative_rate": 0.015228426395939132,
+        "fn": 3,
+        "fp": 6,
+        "max_surviving_confidence": 0.9162200093269348,
+        "precision": 0.97,
+        "recall": 0.9847715736040609,
+        "tp": 194
+      },
+      "short": {
+        "f1": 0.813655761024182,
+        "false_negative_rate": 0.22911051212938005,
+        "fn": 85,
+        "fp": 46,
+        "max_surviving_confidence": 0.8182284235954285,
+        "precision": 0.8614457831325302,
+        "recall": 0.77088948787062,
+        "tp": 286
+      },
+      "spur": {
+        "f1": 0.8975,
+        "false_negative_rate": 0.09571788413098237,
+        "fn": 38,
+        "fp": 44,
+        "max_surviving_confidence": 0.8722546100616455,
+        "precision": 0.890818858560794,
+        "recall": 0.9042821158690176,
+        "tp": 359
+      },
+      "spurious_copper": {
+        "f1": 0.8876013904982619,
+        "false_negative_rate": 0.08809523809523812,
+        "fn": 37,
+        "fp": 60,
+        "max_surviving_confidence": 0.8798906207084656,
+        "precision": 0.8645598194130926,
+        "recall": 0.9119047619047619,
+        "tp": 383
+      }
+    },
+    "routing_counts": {
+      "gt_clean": {
+        "accept": 145,
+        "reject_false": 15,
+        "review": 10
+      },
+      "gt_defective": {
+        "accept_missed": 188,
+        "reject": 573,
+        "review": 86
+      },
+      "gt_uncertain": {
+        "accept": 0,
+        "reject": 0,
+        "review": 0
+      }
+    }
+  },
+  "prediction_seconds": 65.75878047943115,
+  "split": "test",
+  "thresholds_path": "Local/vision-data/bare/thresholds.json",
+  "thresholds_sha256": "9ecbe3abb7331cf9b0f1291aef31ca3cf27940e56b51951fc535d39fa91b824c",
+  "validation": {
+    "map50": 0.9264391778750873,
+    "map50_95": 0.6114969256425216,
+    "mean_precision": 0.916253625251536,
+    "mean_recall": 0.8952177382343732,
+    "per_class_ap50_95": {
+      "missing_hole": 0.5880809853854203,
+      "mouse_bite": 0.5525952063711906,
+      "open_circuit": 0.5520155734260989,
+      "pin_hole": 0.880223960859363,
+      "short": 0.4886983934118577,
+      "spur": 0.5509577774956361,
+      "spurious_copper": 0.6679065825480839
+    },
+    "seconds": 98.46452713012695
+  }
+}

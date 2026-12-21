@@ -1,0 +1,416 @@
+{
+  "decision_min_confidence": 0.6,
+  "environment": {
+    "numpy": "2.5.5",
+    "opencv": "5.1.0",
+    "platform": "Linux-7.0.0-44-generic-x86_64-with-glibc2.39",
+    "python": "3.12.3"
+  },
+  "gazebo": {
+    "board_bridge": {
+      "backends": {
+        "opencv": {
+          "confidence": 1.0,
+          "defect_type": "solder_bridge",
+          "location": [
+            0.44730192682248193,
+            0.5746023465034316
+          ],
+          "report": "merged pad blob (solder bridge)",
+          "route": "reject",
+          "verdict": "DEFECTIVE"
+        },
+        "yolo_bare_board": {
+          "confidence": 1.0,
+          "defect_type": "",
+          "location": [
+            0.0,
+            0.0
+          ],
+          "report": "yolo: no defect detected",
+          "route": "accept",
+          "verdict": "PASS"
+        },
+        "yolo_solder": {
+          "confidence": 1.0,
+          "defect_type": "",
+          "location": [
+            0.0,
+            0.0
+          ],
+          "report": "yolo: no defect detected",
+          "route": "accept",
+          "verdict": "PASS"
+        }
+      },
+      "expected_category": "defective",
+      "expected_defect": "solder_bridge",
+      "path": "Local/vision-data/gazebo_frames/board_bridge.png"
+    },
+    "board_missing_pad": {
+      "backends": {
+        "opencv": {
+          "confidence": 1.0,
+          "defect_type": "missing_pad",
+          "location": [
+            0.4646052248190406,
+            0.2702997076023392
+          ],
+          "report": "11/12 pads (missing pad)",
+          "route": "reject",
+          "verdict": "DEFECTIVE"
+        },
+        "yolo_bare_board": {
+          "confidence": 1.0,
+          "defect_type": "",
+          "location": [
+            0.0,
+            0.0
+          ],
+          "report": "yolo: no defect detected",
+          "route": "accept",
+          "verdict": "PASS"
+        },
+        "yolo_solder": {
+          "confidence": 1.0,
+          "defect_type": "",
+          "location": [
+            0.0,
+            0.0
+          ],
+          "report": "yolo: no defect detected",
+          "route": "accept",
+          "verdict": "PASS"
+        }
+      },
+      "expected_category": "defective",
+      "expected_defect": "missing_pad",
+      "path": "Local/vision-data/gazebo_frames/board_missing_pad.png"
+    },
+    "board_ok": {
+      "backends": {
+        "opencv": {
+          "confidence": 1.0,
+          "defect_type": "",
+          "location": [
+            0.0,
+            0.0
+          ],
+          "report": "12/12 pads, no bridges",
+          "route": "accept",
+          "verdict": "PASS"
+        },
+        "yolo_bare_board": {
+          "confidence": 1.0,
+          "defect_type": "",
+          "location": [
+            0.0,
+            0.0
+          ],
+          "report": "yolo: no defect detected",
+          "route": "accept",
+          "verdict": "PASS"
+        },
+        "yolo_solder": {
+          "confidence": 1.0,
+          "defect_type": "",
+          "location": [
+            0.0,
+            0.0
+          ],
+          "report": "yolo: no defect detected",
+          "route": "accept",
+          "verdict": "PASS"
+        }
+      },
+      "expected_category": "clean",
+      "expected_defect": "",
+      "path": "Local/vision-data/gazebo_frames/board_ok.png"
+    }
+  },
+  "models": {
+    "bare": {
+      "imgsz": 1024,
+      "path": "Local/vision-data/weights/pcb-bare-board-defect-detection-yolo26s.pt",
+      "sha256": "35f38b2c6dbdd4a4c71cf206fdd9589d0f30ef552de3a31e75ac650539f2da7f",
+      "thresholds": "Local/vision-data/bare/thresholds.json",
+      "thresholds_sha256": "9ecbe3abb7331cf9b0f1291aef31ca3cf27940e56b51951fc535d39fa91b824c"
+    },
+    "solder": {
+      "imgsz": 800,
+      "path": "Local/vision-data/weights/pcb-solder-defect-detection-yolo26m.pt",
+      "sha256": "78ab4614411aff641756a077a862749488f30509aa5a06cfacd64f64f44246c6",
+      "thresholds": "Local/vision-data/solder/thresholds.json",
+      "thresholds_sha256": "28a3f8e93e99985d2c5c9a8f646c54a72d131a9d477b6568a3eff16bedef6ae7"
+    }
+  },
+  "synthetic": {
+    "opencv": {
+      "categories": {
+        "clean": {
+          "per_defect": {},
+          "raw": {
+            "DEFECTIVE": 0,
+            "PASS": 48,
+            "REVIEW": 0
+          },
+          "routes": {
+            "accept": 48,
+            "reject": 0,
+            "review": 0
+          },
+          "total": 48
+        },
+        "defective": {
+          "per_defect": {
+            "missing_pad": {
+              "raw": {
+                "DEFECTIVE": 30,
+                "PASS": 0,
+                "REVIEW": 0
+              },
+              "routes": {
+                "accept": 0,
+                "reject": 30,
+                "review": 0
+              },
+              "total": 30
+            },
+            "solder_bridge": {
+              "raw": {
+                "DEFECTIVE": 27,
+                "PASS": 0,
+                "REVIEW": 0
+              },
+              "routes": {
+                "accept": 0,
+                "reject": 27,
+                "review": 0
+              },
+              "total": 27
+            }
+          },
+          "raw": {
+            "DEFECTIVE": 57,
+            "PASS": 0,
+            "REVIEW": 0
+          },
+          "routes": {
+            "accept": 0,
+            "reject": 57,
+            "review": 0
+          },
+          "total": 57
+        },
+        "uncertain": {
+          "per_defect": {
+            "blurred": {
+              "raw": {
+                "DEFECTIVE": 0,
+                "PASS": 0,
+                "REVIEW": 15
+              },
+              "routes": {
+                "accept": 0,
+                "reject": 0,
+                "review": 15
+              },
+              "total": 15
+            }
+          },
+          "raw": {
+            "DEFECTIVE": 0,
+            "PASS": 0,
+            "REVIEW": 15
+          },
+          "routes": {
+            "accept": 0,
+            "reject": 0,
+            "review": 15
+          },
+          "total": 15
+        }
+      },
+      "num_boards": 120,
+      "seconds": 0.7372889518737793
+    },
+    "yolo_bare_board": {
+      "categories": {
+        "clean": {
+          "per_defect": {},
+          "raw": {
+            "DEFECTIVE": 6,
+            "PASS": 42,
+            "REVIEW": 0
+          },
+          "routes": {
+            "accept": 42,
+            "reject": 3,
+            "review": 3
+          },
+          "total": 48
+        },
+        "defective": {
+          "per_defect": {
+            "missing_pad": {
+              "raw": {
+                "DEFECTIVE": 5,
+                "PASS": 25,
+                "REVIEW": 0
+              },
+              "routes": {
+                "accept": 25,
+                "reject": 3,
+                "review": 2
+              },
+              "total": 30
+            },
+            "solder_bridge": {
+              "raw": {
+                "DEFECTIVE": 4,
+                "PASS": 23,
+                "REVIEW": 0
+              },
+              "routes": {
+                "accept": 23,
+                "reject": 0,
+                "review": 4
+              },
+              "total": 27
+            }
+          },
+          "raw": {
+            "DEFECTIVE": 9,
+            "PASS": 48,
+            "REVIEW": 0
+          },
+          "routes": {
+            "accept": 48,
+            "reject": 3,
+            "review": 6
+          },
+          "total": 57
+        },
+        "uncertain": {
+          "per_defect": {
+            "blurred": {
+              "raw": {
+                "DEFECTIVE": 0,
+                "PASS": 15,
+                "REVIEW": 0
+              },
+              "routes": {
+                "accept": 15,
+                "reject": 0,
+                "review": 0
+              },
+              "total": 15
+            }
+          },
+          "raw": {
+            "DEFECTIVE": 0,
+            "PASS": 15,
+            "REVIEW": 0
+          },
+          "routes": {
+            "accept": 15,
+            "reject": 0,
+            "review": 0
+          },
+          "total": 15
+        }
+      },
+      "num_boards": 120,
+      "seconds": 25.094869136810303
+    },
+    "yolo_solder": {
+      "categories": {
+        "clean": {
+          "per_defect": {},
+          "raw": {
+            "DEFECTIVE": 0,
+            "PASS": 48,
+            "REVIEW": 0
+          },
+          "routes": {
+            "accept": 48,
+            "reject": 0,
+            "review": 0
+          },
+          "total": 48
+        },
+        "defective": {
+          "per_defect": {
+            "missing_pad": {
+              "raw": {
+                "DEFECTIVE": 1,
+                "PASS": 29,
+                "REVIEW": 0
+              },
+              "routes": {
+                "accept": 29,
+                "reject": 0,
+                "review": 1
+              },
+              "total": 30
+            },
+            "solder_bridge": {
+              "raw": {
+                "DEFECTIVE": 0,
+                "PASS": 27,
+                "REVIEW": 0
+              },
+              "routes": {
+                "accept": 27,
+                "reject": 0,
+                "review": 0
+              },
+              "total": 27
+            }
+          },
+          "raw": {
+            "DEFECTIVE": 1,
+            "PASS": 56,
+            "REVIEW": 0
+          },
+          "routes": {
+            "accept": 56,
+            "reject": 0,
+            "review": 1
+          },
+          "total": 57
+        },
+        "uncertain": {
+          "per_defect": {
+            "blurred": {
+              "raw": {
+                "DEFECTIVE": 0,
+                "PASS": 15,
+                "REVIEW": 0
+              },
+              "routes": {
+                "accept": 15,
+                "reject": 0,
+                "review": 0
+              },
+              "total": 15
+            }
+          },
+          "raw": {
+            "DEFECTIVE": 0,
+            "PASS": 15,
+            "REVIEW": 0
+          },
+          "routes": {
+            "accept": 15,
+            "reject": 0,
+            "review": 0
+          },
+          "total": 15
+        }
+      },
+      "num_boards": 120,
+      "seconds": 31.796948194503784
+    }
+  }
+}
