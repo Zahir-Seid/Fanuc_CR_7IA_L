@@ -51,6 +51,9 @@ BIN_POS = {
     'reject': (1.10, 0.80),
     'review': (1.10, 1.05),
 }
+# Static stand table under the three bin floors (world centre and size).
+BIN_TABLE_CENTER = (1.10, 0.80, 0.582)
+BIN_TABLE_SIZE = (0.16, 0.66, 0.03)
 
 BOARD_Z = WORK_TOP + 0.004    # board centre on the belt or a table
 BOARD_HALF = 0.004
@@ -436,6 +439,7 @@ class CellManager(Node):
         boxes = [(*STAGING, WORK_TOP / 2, 0.30, 0.25, WORK_TOP)]
         boxes += [(x, y, WORK_TOP - 0.015, 0.16, 0.16, 0.03)
                   for x, y in BIN_POS.values()]
+        boxes.append((*BIN_TABLE_CENTER, *BIN_TABLE_SIZE))
         for i, (x, y, z, sx, sy, sz) in enumerate(boxes):
             primitive = SolidPrimitive()
             primitive.type = SolidPrimitive.BOX
