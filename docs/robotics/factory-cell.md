@@ -133,12 +133,31 @@ exactly one image from the dataset directory on `/inspection/source/image`
 (sorted order, or deterministic with `dataset_shuffle:=true`). The YOLO result
 routes that board through `decision_node` as usual, and `cell_manager` carries
 the simulated board to the staging table and places it in the decided bin.
-The panel shows nothing while no board is at the stop, the real photo with all
-surviving YOLO boxes (verdict, confidence, target bin, board id) while the
-board waits, and clears when the board leaves. The raw `/camera/image` chain
-is unchanged for `inspection_source:=sim` (the default).
+The panel is belt grey while no board is at the stop, shows the real photo for
+`result_delay` seconds (5 s default) before the verdict appears, then the photo
+with all surviving YOLO boxes (verdict, confidence, target bin, board id) while
+the board waits, and clears when the board leaves. The board stays at the stop
+for `inspection_hold` seconds (10 s default, from arrival) so the verdict is
+readable before sorting. The raw `/camera/image` chain is unchanged for
+`inspection_source:=sim` (the default).
 
 ![Real dataset photo with YOLO boxes in the Gazebo inspection panel](../assets/vision/figures/gazebo_dataset_view.png)
+
+### Recording a demo
+
+Gazebo cannot export video (`gz sim --record` saves simulation state for
+playback, not frames). Record the GUI with `ffmpeg`'s `x11grab` while the cell
+runs:
+
+```bash
+# 6 minutes of the Gazebo window on display :1, scaled to 720p
+ffmpeg -f x11grab -framerate 15 -video_size 1920x1080 -i :1 -t 360 \
+  -vf scale=1280:720 -c:v libx264 -preset ultrafast -crf 28 \
+  -pix_fmt yuv420p -movflags +faststart pipeline_demo.mp4
+```
+
+A shorter clip is fine too; `-t` controls the duration. The recorded demo is
+[`docs/assets/vision/video/pipeline_demo.mp4`](../assets/vision/video/pipeline_demo.mp4).
 
 ## Findings
 

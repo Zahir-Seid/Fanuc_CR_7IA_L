@@ -27,6 +27,11 @@ decided bin. Requires the ROS 2 Jazzy environment, a built `ros2_ws` and the
 local weights/datasets under `Local/` (see
 [`docs/robotics/factory-cell.md`](docs/robotics/factory-cell.md)).
 
+### Demo video
+
+[Six minutes of the full pipeline](docs/assets/vision/video/pipeline_demo.mp4)
+(belt, inspection panel, decision and arm sorting).
+
 ## Robot
 
 | Property | Value |

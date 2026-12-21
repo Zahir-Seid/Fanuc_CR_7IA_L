@@ -281,6 +281,9 @@ remains `inspection_source:=sim`.
 
 ![Real dataset PCB photo with YOLO detection box in the Gazebo panel](../assets/vision/figures/gazebo_dataset_view.png)
 
+A 6-minute recording of the full cell (belt, panel, decision and arm sorting)
+is at [`../assets/vision/video/pipeline_demo.mp4`](../assets/vision/video/pipeline_demo.mp4).
+
 Synthetic viewer overlays (PASS and DEFECTIVE with defect-location marker):
 
 ![Viewer PASS example](../assets/vision/figures/viewer_pass_example.png)
