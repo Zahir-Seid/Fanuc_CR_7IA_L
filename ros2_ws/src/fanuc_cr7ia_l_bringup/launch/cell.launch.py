@@ -22,6 +22,18 @@ def generate_launch_description():
     use_rviz = LaunchConfiguration('use_rviz')
     cycles = LaunchConfiguration('cycles')
     inspection_view = LaunchConfiguration('inspection_view')
+    inspection_source = LaunchConfiguration('inspection_source')
+    dataset_dir = LaunchConfiguration('dataset_dir')
+    dataset_interval = LaunchConfiguration('dataset_interval')
+    dataset_shuffle = LaunchConfiguration('dataset_shuffle')
+
+    sim_source = PythonExpression([
+        "'", inspection_source, "' != 'dataset'"])
+    dataset_source = PythonExpression([
+        "'", inspection_source, "' == 'dataset'"])
+    source_image_topic = ParameterValue(PythonExpression([
+        "'/inspection/source/image' if '", inspection_source,
+        "' == 'dataset' else '/camera/image'"]), value_type=str)
 
     # One arm in the factory world, acting as the sorter.
     simulation = IncludeLaunchDescription(
@@ -42,6 +54,7 @@ def generate_launch_description():
         PythonLaunchDescriptionSource(
             os.path.join(moveit_share, 'launch', 'move_group.launch.py')
         ),
+        condition=IfCondition(sim_source),
         launch_arguments={'use_sim_time': 'true'}.items(),
     )
 
@@ -64,7 +77,7 @@ def generate_launch_description():
             "' != 'true'",
         ])),
         parameters=[{
-            'image_topic': '/camera/image',
+            'image_topic': source_image_topic,
             'result_topic': '/pcb/inspection_result',
             'status_topic': '/cell/board_at_stop',
             'output_topic': '/inspection/image_annotated',
@@ -72,9 +85,27 @@ def generate_launch_description():
                 PythonExpression([
                     "'", inspection_view, "' == 'annotated'",
                 ]), value_type=bool),
+            'require_status': ParameterValue(
+                PythonExpression(["'", inspection_source, "' != 'dataset'"]),
+                value_type=bool),
+            'match_board_id': ParameterValue(
+                PythonExpression(["'", inspection_source, "' == 'dataset'"]),
+                value_type=bool),
             'decision_min_confidence': ParameterValue(
                 LaunchConfiguration('decision_min_confidence'),
                 value_type=float),
+        }],
+    )
+    dataset_feeder = Node(
+        package='fanuc_cr7ia_l_pipeline',
+        executable='dataset_feeder.py',
+        output='screen',
+        condition=IfCondition(dataset_source),
+        parameters=[{
+            'dataset_dir': ParameterValue(dataset_dir, value_type=str),
+            'interval': ParameterValue(
+                dataset_interval, value_type=float),
+            'shuffle': ParameterValue(dataset_shuffle, value_type=bool),
         }],
     )
     # Board poses (gz -> ROS). cell_manager drives the belt and parks boards
@@ -82,6 +113,7 @@ def generate_launch_description():
     board_bridge = Node(
         package='ros_gz_bridge',
         executable='parameter_bridge',
+        condition=IfCondition(sim_source),
         arguments=[
             *[f'/model/{v}/pose@geometry_msgs/msg/PoseStamped[gz.msgs.Pose'
               for v in ('board_ok', 'board_missing_pad', 'board_bridge')],
@@ -95,8 +127,10 @@ def generate_launch_description():
         output='screen',
         prefix=LaunchConfiguration('inspection_python'),
         parameters=[{
-            'board_id': 'factory-board',
-            'image_topic': '/camera/image',
+            'board_id': ParameterValue(PythonExpression([
+                "'' if '", inspection_source,
+                "' == 'dataset' else 'factory-board'"]), value_type=str),
+            'image_topic': source_image_topic,
             'sharpness_scale': 20.0,
             'backend': ParameterValue(
                 LaunchConfiguration('inspection_backend'), value_type=str),
@@ -124,6 +158,7 @@ def generate_launch_description():
         package='fanuc_cr7ia_l_pipeline',
         executable='cell_manager.py',
         output='screen',
+        condition=IfCondition(sim_source),
         parameters=[{
             'cycles': cycles,
             'board_variants': LaunchConfiguration('variants'),
@@ -141,6 +176,18 @@ def generate_launch_description():
         DeclareLaunchArgument(
             'inspection_view', default_value='annotated',
             description='Gazebo camera panel: annotated, raw or off'),
+        DeclareLaunchArgument(
+            'inspection_source', default_value='sim',
+            description='Inspection image source: sim camera or dataset'),
+        DeclareLaunchArgument(
+            'dataset_dir', default_value='',
+            description='Real PCB image directory for inspection_source:=dataset'),
+        DeclareLaunchArgument(
+            'dataset_interval', default_value='4.0',
+            description='Seconds each dataset image is shown'),
+        DeclareLaunchArgument(
+            'dataset_shuffle', default_value='false',
+            description='Shuffle dataset image order deterministically'),
         DeclareLaunchArgument(
             'inspection_backend', default_value='opencv',
             description='Inspection backend: opencv, resnet or yolo'),
@@ -168,6 +215,7 @@ def generate_launch_description():
         move_group,
         camera_bridge,
         inspection_viewer,
+        dataset_feeder,
         board_bridge,
         inspection,
         decision,

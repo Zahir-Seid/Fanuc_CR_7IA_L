@@ -237,29 +237,38 @@ class YoloBackend:
         if self.device is not None:
             options['device'] = self.device
         result = self.model.predict(image, **options)[0]
-        best = None
+        h, w = image.shape[:2]
+        detections = []
         if result.boxes is not None:
             for box in result.boxes:
                 label = result.names[int(box.cls)]
                 conf = float(box.conf)
                 if conf < self._threshold_for(label):
                     continue
-                if best is None or conf > best[0]:
-                    best = (conf, label, box)
-        if best is None:
+                x0, y0, x1, y1 = (float(v) for v in box.xyxy[0])
+                detections.append({
+                    'label': str(label),
+                    'confidence': conf,
+                    'box': (x0 / w, y0 / h, x1 / w, y1 / h),
+                    'threshold': self._threshold_for(label),
+                })
+        detections.sort(key=lambda item: item['confidence'], reverse=True)
+        if not detections:
             return dict(verdict=InspectionResult.VERDICT_PASS,
                         confidence=1.0, defect_type='',
-                        location=(0.0, 0.0),
+                        location=(0.0, 0.0), detections=[],
                         report='yolo: no defect detected')
-        conf, label, box = best
-        x0, y0, x1, y1 = (float(v) for v in box.xyxy[0])
+        best = detections[0]
+        x0, y0, x1, y1 = best['box']
+        label = best['label']
+        conf = best['confidence']
         return dict(
             verdict=InspectionResult.VERDICT_DEFECTIVE,
             confidence=conf, defect_type=label,
-            location=((x0 + x1) / 2.0 / image.shape[1],
-                      (y0 + y1) / 2.0 / image.shape[0]),
+            location=((x0 + x1) / 2.0, (y0 + y1) / 2.0),
+            detections=detections,
             report=(f'yolo: {label} ({conf:.2f}, imgsz={self.imgsz}, '
-                    f'threshold={self._threshold_for(label):.3f})'))
+                    f'threshold={best["threshold"]:.3f})'))
 
 
 def make_backend(name, model_path, min_confidence, sharpness_scale=60.0,
@@ -339,6 +348,12 @@ class InspectionNode(Node):
         result.defect_location.x = float(outcome['location'][0])
         result.defect_location.y = float(outcome['location'][1])
         result.report = outcome['report']
+        for detection in outcome.get('detections', []):
+            result.detection_labels.append(detection['label'])
+            result.detection_confidences.append(
+                float(detection['confidence']))
+            result.detection_boxes.extend(
+                float(v) for v in detection['box'])
         self.pub.publish(result)
         self.get_logger().info(
             f'{result.board_id}: verdict={result.verdict} '
