@@ -156,6 +156,8 @@ def generate_launch_description():
         parameters=[{
             'cycles': cycles,
             'board_variants': LaunchConfiguration('variants'),
+            'inspection_hold': ParameterValue(
+                LaunchConfiguration('inspection_hold'), value_type=float),
         }],
     )
 
@@ -167,6 +169,10 @@ def generate_launch_description():
         DeclareLaunchArgument(
             'variants', default_value='board_ok,board_missing_pad,board_bridge',
             description='Comma-separated board variants cycled per run'),
+        DeclareLaunchArgument(
+            'inspection_hold', default_value='10.0',
+            description='Minimum seconds the inspection result stays shown '
+                        'while the board waits at the camera stop'),
         DeclareLaunchArgument(
             'inspection_view', default_value='annotated',
             description='Gazebo camera panel: annotated, raw or off'),

@@ -117,6 +117,10 @@ class CellManager(Node):
 
         self.speed = float(self.declare_parameter(
             'conveyor_speed', CONVEYOR_SPEED).value)
+        # Keep the board at the stop at least this long so the annotated
+        # inspection result stays on the camera panel.
+        self.inspection_hold = float(self.declare_parameter(
+            'inspection_hold', 10.0).value)
         self.cycles = int(self.declare_parameter('cycles', 0).value)
         raw = self.declare_parameter(
             'board_variants', ','.join(BOARD_VARIANTS)).value
@@ -466,7 +470,14 @@ class CellManager(Node):
         try:
             self.drive_to(STOP[1], 'camera stop')
             self.set_board_at_stop(True)
+            stop_time = time.monotonic()
             bin_name = self.wait_for_decision()
+            # Hold the result on the inspection panel for a minimum time.
+            remaining = self.inspection_hold - (time.monotonic() - stop_time)
+            if remaining > 0.0:
+                self.get_logger().info(
+                    f'holding inspection result for {remaining:.1f}s')
+                self.spin(remaining)
         except Exception:
             self.park_board(self.active_board)
             raise

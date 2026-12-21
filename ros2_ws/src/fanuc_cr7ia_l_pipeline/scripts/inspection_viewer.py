@@ -33,6 +33,7 @@ VERDICT_STYLE = {
     InspectionResult.VERDICT_REVIEW: ('REVIEW', 'review', (0, 140, 230)),
 }
 BOX_SECONDARY_COLOR = (0, 165, 255)
+BELT_GREY = (187, 187, 187)
 
 
 def _semi_transparent(frame, x0, y0, x1, y1, color, alpha=0.78):
@@ -89,6 +90,7 @@ class InspectionViewer(Node):
         self.stop_since = None
         self.result = None
         self.result_time = None
+        self.result_for_stop = False
         self.latest_frame = None
         self.latest_header = None
         self.latest_image_time = None
@@ -114,6 +116,7 @@ class InspectionViewer(Node):
             self.stop_since = time.monotonic()
             self.result = None
             self.result_time = None
+            self.result_for_stop = False
             # Dataset/image topics and the status topic are separate DDS
             # subscriptions, so accept an image that arrived just before the
             # stop status as belonging to this inspection.
@@ -125,6 +128,7 @@ class InspectionViewer(Node):
         elif not self.board_at_stop and was_at_stop:
             self.result = None
             self.result_time = None
+            self.result_for_stop = False
             self.image_for_stop = False
             self._publish_latest()
 
@@ -136,13 +140,19 @@ class InspectionViewer(Node):
             return
         self.result = msg
         self.result_time = time.monotonic()
+        self.result_for_stop = True
         self._publish_latest()
 
     def _result_fresh(self):
         if self.result is None:
             return False
-        if self.match_board_id:
-            return self.result.board_id == self.frame_board_id
+        if self.require_status:
+            # One result per stop; keep it visible until the board leaves.
+            if not self.result_for_stop:
+                return False
+            if self.match_board_id:
+                return self.result.board_id == self.frame_board_id
+            return True
         return (self.result_time is not None and
                 time.monotonic() - self.result_time <= self.result_max_age)
 
@@ -333,7 +343,9 @@ class InspectionViewer(Node):
             h, w = self.latest_frame.shape[:2]
         else:
             h, w = 480, 640
-        blank = np.zeros((h, w, 3), dtype=np.uint8)
+        # Same grey as the conveyor belt surface, so an idle panel reads as
+        # an empty belt rather than a black screen.
+        blank = np.full((h, w, 3), BELT_GREY, dtype=np.uint8)
         header = Header()
         header.stamp = self.get_clock().now().to_msg()
         self._publish_image(blank, header)
