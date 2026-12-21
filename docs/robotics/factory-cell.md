@@ -1,8 +1,9 @@
 # Factory cell (experiment)
 
-Branch: `experiment/factory-cell`. The goal is a factory-style cell with a
-conveyor, camera-driven inspection and an arm that sorts boards into
-accept / reject / review bins.
+Branch: `experiment/factory-cell` for the initial cell, with the inspection
+display and real-model validation on `experiment/vision-validation` (branched
+from `main`). The goal is a factory-style cell with a conveyor, camera-driven
+inspection and an arm that sorts boards into accept / reject / review bins.
 
 ## Design decisions
 
@@ -41,6 +42,7 @@ accept / reject / review bins.
 | 2. Camera-fed inspection | done: live frames, pad grid detection, verdicts and bins |
 | 3. Single-arm sorter cell | done (`cell.launch.py`): kinematic belt drive, decision, physical pick/carry/place |
 | 4. Three-variant validation | done: 3 consecutive cycles below |
+| 5. Live inspection display + real vision model validation | done: Gazebo camera panel, YOLO held-out benchmark, cross-domain check ([`vision-validation.md`](vision-validation.md)) |
 
 Validated headless:
 
@@ -56,7 +58,37 @@ vacuum plate during transfer with its top ~2 mm below the plate face
 during carry), then released and placed in its bin; final board centres
 were `(1.10, 0.55, 0.631)` (accept) and `(1.10, 0.76 / 0.84, 0.631)`
 (reject, two boards side by side). Cycles take ~32-36 s each at 8% joint
-speed.
+speed. The same three-cycle route was re-verified on
+`experiment/vision-validation` with the inspection display and new launch
+arguments.
+
+## Inspection camera display
+
+The Gazebo GUI shows the real rendered camera feed, not a texture on the PCB:
+an `ImageDisplay` plugin named **Inspection Camera** is configured in
+[`factory.sdf`](../../ros2_ws/src/fanuc_cr7ia_l_gazebo/world/factory.sdf) as a
+640x520 floating panel anchored top-right of the 3D View, subscribed to
+`/inspection/image_annotated`.
+
+`cell.launch.py` (and standalone `factory.launch.py`) start
+`inspection_viewer.py`, bridge gz `/camera/image` to ROS and ROS
+`/inspection/image_annotated` back to gz, and keep the raw camera topic
+available. The viewer overlays the verdict, confidence, target bin, defect
+report and a defect-location marker, but only while a board is at the
+inspection stop (`/cell/board_at_stop` from `cell_manager`); otherwise it shows
+the scene with an idle banner. `inspection_view:=annotated` (default),
+`inspection_view:=raw` and `inspection_view:=off` select the panel behaviour;
+headless launches skip the viewer.
+
+![Inspection camera panel in Gazebo](../assets/vision/figures/gazebo_inspection_view.png)
+
+The default inspection backend stays OpenCV. YOLO models are selectable via
+`inspection_backend:=yolo` with `inspection_model`, `inspection_thresholds`,
+`inspection_imgsz`, `inspection_device` and
+`inspection_python:=$PWD/Local/.venv/bin/python`; they are validated on real
+PCB photographs but do not transfer to the flat rendered Gazebo boards (see
+[`vision-validation.md`](vision-validation.md) and
+[`pcb-sorting-pipeline.md`](pcb-sorting-pipeline.md)).
 
 ## Findings
 

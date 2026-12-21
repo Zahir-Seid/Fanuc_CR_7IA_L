@@ -130,7 +130,25 @@ the image.
 - Full run in Gazebo: **12 boards sorted** (two cycles) by the arm, routing
   matching the ground truth, with no controller errors.
 
-## 6. Regression table
+## 6. Vision models and inspection display
+
+Full method, per-class tables, provenance and figures:
+[`vision-validation.md`](vision-validation.md).
+
+| Check | Result |
+| --- | --- |
+| YOLO26s bare-board detector on held-out real test split (1017 images) | mAP@50 0.9264, mAP@50-95 0.6115; image recall 0.7780, FNR 0.2220, precision 0.9635, FPR 0.1471 |
+| YOLO26m solder detector on held-out real test split (686 images) | mAP@50 0.8828, mAP@50-95 0.6381; image recall 0.9189, FNR 0.0811, precision 0.9958, FPR 0.0023 |
+| ResNet-18 bare-board classifier | unvalidated (checkpoint unavailable) |
+| Cross-domain check (120 synthetic boards + 3 Gazebo camera frames) | OpenCV exact on synthetic, detects both defective Gazebo frames; both YOLO models miss rendered defects and pass blurred/synthetic boards |
+| Three-cycle headless cell regression | `board_ok -> accept`, `board_missing_pad -> reject`, `board_bridge -> reject` |
+| Gazebo GUI inspection panel | live camera image + verdict overlay verified (`PASS`, conf 1.00, bin accept screenshot in `docs/assets/vision/figures/`) |
+| YOLO backend ROS smoke test under `Local/.venv` | model loaded on GPU (`device=0`), results published and consumed by `decision_node`; missing dependency/weights fail fast |
+
+OpenCV remains the default Gazebo inspection backend; YOLO is selectable and
+validated for real-image inputs.
+
+## 7. Regression table
 
 Add a row for every acceptance case; keep expected values derived from the DH
 model, never from the URDF under test.

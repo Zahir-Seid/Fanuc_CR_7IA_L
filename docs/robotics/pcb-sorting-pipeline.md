@@ -31,7 +31,22 @@ ros2 launch fanuc_cr7ia_l_pipeline pipeline.launch.py headless:=true use_rviz:=f
 
 # Logic only, no simulation (dry run logs the routing)
 ros2 launch fanuc_cr7ia_l_pipeline pipeline.launch.py sim:=false dry_run:=true period:=4.0
+
+# YOLO backend (needs the project venv with torch/ultralytics)
+ros2 launch fanuc_cr7ia_l_pipeline pipeline.launch.py sim:=false dry_run:=true \
+  inspection_backend:=yolo \
+  inspection_model:=$PWD/Local/vision-data/weights/pcb-solder-defect-detection-yolo26m.pt \
+  inspection_thresholds:=$PWD/Local/vision-data/solder/thresholds.json \
+  inspection_imgsz:=800 inspection_device:=0 \
+  inspection_python:=$PWD/Local/.venv/bin/python \
+  decision_min_confidence:=0.0
 ```
+
+Inspection launch arguments (on both `pipeline.launch.py` and
+`cell.launch.py`): `inspection_backend` (`opencv`, `resnet` or `yolo`),
+`inspection_model`, `inspection_thresholds`, `inspection_imgsz`,
+`inspection_device`, `inspection_python` (interpreter prefix, e.g.
+`$PWD/Local/.venv/bin/python`), and `decision_min_confidence`.
 
 ## Inspection
 
@@ -46,7 +61,7 @@ an out-of-focus image. The ground truth is logged by the feeder only.
 | --- | --- | --- | --- |
 | `opencv` (default) | Classical OpenCV | pads, bridges | - |
 | `resnet` | ResNet-18 (bare PCB) | ok, open, short, mousebite, spur, copper, pin-hole | `model_path`, torch/torchvision |
-| `yolo` | YOLO (solder defects) | model-defined | `model_path`, ultralytics |
+| `yolo` | YOLO26 detector (bare board or solder) | model-defined | `model_path`, ultralytics; optional `thresholds_path`, `imgsz`, `device`, `iou` |
 
 The OpenCV backend is:
 
@@ -57,17 +72,32 @@ The OpenCV backend is:
 
 The `resnet` backend targets the
 [pcb-defect-detection](https://github.com/fardinhossain007/pcb-defect-detection)
-ResNet-18 model (DeepPCB fabrication defects); the `yolo` backend targets the
+ResNet-18 model (DeepPCB fabrication defects); the `yolo` backend supports the
 [pcb-solder-defect-detection-yolo26](https://github.com/ParsaVictor/pcb-solder-defect-detection-yolo26)
-detector for populated boards. Both repos are the project's pretrained-model
-starting points. A node with a missing dependency or weights exits with a
-fatal message instead of silently falling back.
+solder detector and the
+[pcb-bare-board-defect-detection-yolo26](https://github.com/ParsaVictor/pcb-bare-board-defect-detection-yolo26)
+bare-board detector. Both repos are the project's pretrained-model starting
+points. `YoloBackend` loads the model-specific `imgsz` (1024 bare board, 800
+solder), applies the published per-class `thresholds.json` (global fallback),
+and returns `PASS` with confidence 1.0 when no filtered detection survives; a
+node with a missing dependency or weights exits with a fatal message instead
+of silently falling back. The ResNet checkpoint is not available locally, so
+`resnet` remains unvalidated.
 
-> **Domain caveat:** these models were trained on real microscope/photo images
-> of boards, while the Gazebo demo produces synthetic rendered images. Expect
-> to fine-tune before trusting them on simulation frames.
+> **Domain caveat (measured):** the YOLO26 models were trained on real
+> microscope/photo images of boards, while the Gazebo demo produces synthetic
+> rendered images. On the held-out real test splits the deployed whole-image
+> path reaches image-level recall 0.778 (bare board, FNR 0.222) and 0.919
+> (solder, FNR 0.081); on 120 synthetic feeder boards and the three Gazebo
+> camera frames both YOLO models miss the rendered defects, while OpenCV
+> detects all of them. OpenCV therefore remains the default Gazebo backend;
+> the YOLO models are validated for real-image streams and selectable per
+> launch. Full tables and method: [`vision-validation.md`](vision-validation.md).
 
-Verdicts: `PASS` (0), `DEFECTIVE` (1), `REVIEW` (2).
+Verdicts: `PASS` (0), `DEFECTIVE` (1), `REVIEW` (2). The Gazebo GUI shows the
+live annotated camera view and verdict in a floating `ImageDisplay` panel
+(see [`factory-cell.md`](factory-cell.md) and
+[`vision-validation.md`](vision-validation.md)).
 
 ## Decision
 
@@ -77,6 +107,12 @@ Verdicts: `PASS` (0), `DEFECTIVE` (1), `REVIEW` (2).
 | `DEFECTIVE` | `reject` |
 | `REVIEW` | `review` |
 | confidence < `0.6` (any verdict) | `review` |
+
+With the YOLO backend, per-class detection thresholds already filter low
+confidence boxes inside `inspection_node`; a surviving detection can still be
+below `decision_node`'s default `0.6` (e.g. solder thresholds down to 0.214)
+and is then routed to `review`. Use `decision_min_confidence:=0.0` to reject
+every surviving YOLO detection, or keep `0.6` as an explicit safety floor.
 
 ## Sorting
 
