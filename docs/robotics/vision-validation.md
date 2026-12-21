@@ -271,10 +271,12 @@ gitignored `Local/`) and publishes `pcb/board_id` plus exactly one frame on
 (`dataset_shuffle:=true` gives a deterministic shuffled order). One dataset
 photo is therefore inspected per board cycle. The viewer matches each
 `InspectionResult` to that image's board id, resizes large photos to fit the
-panel, draws all surviving YOLO boxes, and shows nothing while no board is at
-the stop. The cell manager, MoveIt and the arm run as in the default cell, so
-the board is sorted into the bin decided from the real photo. The default
-remains `inspection_source:=sim`.
+panel, draws all surviving YOLO boxes, and shows only the belt grey while no
+board is at the stop. The result stays on the panel for at least
+`inspection_hold` seconds (10 s default) before the arm starts sorting. The
+cell manager, MoveIt and the arm run as in the default cell, so the board is
+sorted into the bin decided from the real photo. The default remains
+`inspection_source:=sim`.
 
 ![Real dataset PCB photo with YOLO detection box in the Gazebo panel](../assets/vision/figures/gazebo_dataset_view.png)
 

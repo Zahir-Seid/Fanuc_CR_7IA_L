@@ -80,8 +80,11 @@ an `ImageDisplay` plugin named **Inspection Camera** is configured in
 `/inspection/image_annotated` back to gz, and keep the raw camera topic
 available. The viewer overlays the verdict, confidence, target bin, defect
 report and a defect-location marker, but only while a board is at the
-inspection stop (`/cell/board_at_stop` from `cell_manager`); otherwise it shows
-the scene with an idle banner. `inspection_view:=annotated` (default),
+inspection stop (`/cell/board_at_stop` from `cell_manager`); otherwise the
+panel shows the belt grey, i.e. an empty belt with nothing to inspect. The
+board is held at the stop for at least `inspection_hold` seconds (10 s
+default) after the decision, so the annotated result stays readable before
+the arm starts sorting. `inspection_view:=annotated` (default),
 `inspection_view:=raw` and `inspection_view:=off` select the panel behaviour;
 headless launches skip the viewer.
 
