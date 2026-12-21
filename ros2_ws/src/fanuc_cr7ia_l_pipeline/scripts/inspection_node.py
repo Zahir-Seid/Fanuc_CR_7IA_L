@@ -9,12 +9,15 @@ Three backends are available (`backend` parameter):
 - `resnet`: ResNet-18 classifier for bare-PCB fabrication defects, trained on
   DeepPCB (open, short, mousebite, spur, copper, pin-hole). Requires a
   checkpoint and torch/torchvision.
-- `yolo`: YOLO detector for populated-PCB solder defects. Requires
-  ultralytics and a weights file.
+- `yolo`: YOLO detector for PCB defects (bare-board or solder models).
+  Requires ultralytics and a weights file; accepts the model's trained
+  `imgsz`, optional per-class `thresholds_path` and `device`.
 
 The model backends are loaded lazily and fail fast if their dependencies or
 weights are missing; the node never silently falls back to a different model.
 """
+
+import json
 
 import cv2
 import numpy as np
@@ -172,9 +175,16 @@ class ResNetBackend:
 
 
 class YoloBackend:
-    """YOLO solder-defect detector for populated PCBs."""
+    """YOLO defect detector for bare-board or populated PCBs.
 
-    def __init__(self, model_path, min_confidence):
+    A per-class thresholds JSON published with the model (keys `global` and
+    `per_class`, as in the upstream `thresholds.json`) can be supplied with
+    `thresholds_path`. Detections below their class threshold are discarded.
+    Without a thresholds file every class uses `min_confidence`.
+    """
+
+    def __init__(self, model_path, min_confidence, imgsz=640,
+                 thresholds_path='', iou=0.7, device=''):
         if not model_path:
             raise RuntimeError('backend:=yolo needs model_path:=<best.pt>')
         try:
@@ -183,35 +193,85 @@ class YoloBackend:
             raise RuntimeError(
                 'backend:=yolo needs ultralytics '
                 '(pip install ultralytics)') from exc
-        self.model = YOLO(model_path)
         self.min_confidence = min_confidence
+        self.imgsz = int(imgsz) if imgsz else None
+        self.iou = float(iou)
+        self.device = device or None
+        self.global_threshold = min_confidence
+        self.per_class_thresholds = {}
+        if thresholds_path:
+            try:
+                with open(thresholds_path, encoding='utf-8') as handle:
+                    data = json.load(handle)
+            except (OSError, json.JSONDecodeError) as exc:
+                raise RuntimeError(
+                    f'cannot read YOLO thresholds {thresholds_path!r}: '
+                    f'{exc}') from exc
+            if not isinstance(data, dict) or 'per_class' not in data:
+                raise RuntimeError(
+                    f'YOLO thresholds {thresholds_path!r} need a '
+                    "'per_class' object")
+            self.global_threshold = float(data.get('global', min_confidence))
+            self.per_class_thresholds = {
+                str(name): float(value)
+                for name, value in data['per_class'].items()}
+        self.detect_confidence = min(
+            [self.global_threshold, *self.per_class_thresholds.values()])
+        try:
+            self.model = YOLO(model_path)
+        except Exception as exc:  # noqa: BLE001 - report any load failure
+            raise RuntimeError(
+                f'cannot load YOLO weights {model_path!r}: {exc}') from exc
+
+    def _threshold_for(self, label):
+        return self.per_class_thresholds.get(label, self.global_threshold)
 
     def inspect(self, image):
-        result = self.model.predict(image, conf=self.min_confidence,
-                                   verbose=False)[0]
-        if result.boxes is None or len(result.boxes) == 0:
+        options = {
+            'conf': self.detect_confidence,
+            'iou': self.iou,
+            'verbose': False,
+        }
+        if self.imgsz is not None:
+            options['imgsz'] = self.imgsz
+        if self.device is not None:
+            options['device'] = self.device
+        result = self.model.predict(image, **options)[0]
+        best = None
+        if result.boxes is not None:
+            for box in result.boxes:
+                label = result.names[int(box.cls)]
+                conf = float(box.conf)
+                if conf < self._threshold_for(label):
+                    continue
+                if best is None or conf > best[0]:
+                    best = (conf, label, box)
+        if best is None:
             return dict(verdict=InspectionResult.VERDICT_PASS,
                         confidence=1.0, defect_type='',
-                        location=(0.0, 0.0), report='yolo: no defect detected')
-        best = max(result.boxes, key=lambda b: float(b.conf))
-        label = result.names[int(best.cls)]
-        conf = float(best.conf)
-        x0, y0, x1, y1 = (float(v) for v in best.xyxy[0])
+                        location=(0.0, 0.0),
+                        report='yolo: no defect detected')
+        conf, label, box = best
+        x0, y0, x1, y1 = (float(v) for v in box.xyxy[0])
         return dict(
             verdict=InspectionResult.VERDICT_DEFECTIVE,
             confidence=conf, defect_type=label,
             location=((x0 + x1) / 2.0 / image.shape[1],
                       (y0 + y1) / 2.0 / image.shape[0]),
-            report=f'yolo: {label} ({conf:.2f})')
+            report=(f'yolo: {label} ({conf:.2f}, imgsz={self.imgsz}, '
+                    f'threshold={self._threshold_for(label):.3f})'))
 
 
-def make_backend(name, model_path, min_confidence, sharpness_scale=60.0):
+def make_backend(name, model_path, min_confidence, sharpness_scale=60.0,
+                 imgsz=640, thresholds_path='', iou=0.7, device=''):
     if name == 'opencv':
         return OpenCVBackend(min_confidence, sharpness_scale)
     if name == 'resnet':
         return ResNetBackend(model_path, min_confidence)
     if name == 'yolo':
-        return YoloBackend(model_path, min_confidence)
+        return YoloBackend(model_path, min_confidence, imgsz=imgsz,
+                           thresholds_path=thresholds_path, iou=iou,
+                           device=device)
     raise RuntimeError(f'unknown backend {name!r} (opencv|resnet|yolo)')
 
 
@@ -228,9 +288,22 @@ class InspectionNode(Node):
         model_path = str(self.declare_parameter('model_path', '').value)
         sharpness_scale = float(self.declare_parameter(
             'sharpness_scale', 60.0).value)
-        self.backend = make_backend(backend, model_path, self.min_confidence,
-                                    sharpness_scale)
-        self.get_logger().info(f'inspection backend: {backend}')
+        imgsz = int(self.declare_parameter('imgsz', 640).value)
+        thresholds_path = str(self.declare_parameter(
+            'thresholds_path', '').value)
+        iou = float(self.declare_parameter('iou', 0.7).value)
+        device = str(self.declare_parameter('device', '').value)
+        self.backend = make_backend(
+            backend, model_path, self.min_confidence,
+            sharpness_scale=sharpness_scale, imgsz=imgsz,
+            thresholds_path=thresholds_path, iou=iou, device=device)
+        if backend == 'yolo':
+            self.get_logger().info(
+                f'inspection backend: yolo (imgsz={imgsz}, '
+                f'thresholds={thresholds_path or "min_confidence"}, '
+                f'device={device or "auto"})')
+        else:
+            self.get_logger().info(f'inspection backend: {backend}')
 
         image_topic = str(self.declare_parameter(
             'image_topic', 'pcb/board_image').value)

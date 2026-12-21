@@ -37,6 +37,7 @@ from rclpy.node import Node
 from fanuc_cr7ia_l_demo.pick_place import PickPlace, make_pose
 from fanuc_cr7ia_l_interfaces.msg import SortCommand
 from geometry_msgs.msg import PoseStamped
+from std_msgs.msg import Bool
 
 # World coordinates (metres).
 BELT_START = (-0.70, 0.0, 0.631)
@@ -97,6 +98,8 @@ class CellManager(Node):
                 lambda m, v=variant: self.on_board_pose(m, v), 10)
         self.create_subscription(
             SortCommand, 'pcb/sort_command', self.on_sort_command, 10)
+        self.board_at_stop_pub = self.create_publisher(
+            Bool, 'cell/board_at_stop', 10)
 
         # Direct Gazebo transport: set_pose is a gz service, and the
         # vacuum attach/detach topics are gz topics.
@@ -124,6 +127,12 @@ class CellManager(Node):
         self.board_xy[variant] = (msg.pose.position.x, msg.pose.position.y)
         if variant == self.active_board:
             self.board_x = msg.pose.position.x
+
+    def set_board_at_stop(self, value):
+        self.board_at_stop = bool(value)
+        msg = Bool()
+        msg.data = self.board_at_stop
+        self.board_at_stop_pub.publish(msg)
 
     def on_sort_command(self, msg):
         if self.board_at_stop:
@@ -448,15 +457,17 @@ class CellManager(Node):
         self.get_logger().info(f'--- cycle {number} ({variant}) ---')
         self.activate_board(variant)
 
-        self.board_at_stop = False
+        self.set_board_at_stop(False)
         self.pending = None
         try:
             self.drive_to(STOP[1], 'camera stop')
-            self.board_at_stop = True
+            self.set_board_at_stop(True)
             bin_name = self.wait_for_decision()
         except Exception:
             self.park_board(self.active_board)
             raise
+        finally:
+            self.set_board_at_stop(False)
 
         try:
             self.drive_to(STAGING[1], 'staging table')

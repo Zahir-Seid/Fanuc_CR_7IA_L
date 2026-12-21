@@ -3,9 +3,14 @@ import os
 from ament_index_python.packages import get_package_share_directory
 from launch import LaunchDescription
 from launch.actions import DeclareLaunchArgument, IncludeLaunchDescription
+from launch.conditions import IfCondition
 from launch.launch_description_sources import PythonLaunchDescriptionSource
-from launch.substitutions import LaunchConfiguration
+from launch.substitutions import (
+    LaunchConfiguration,
+    PythonExpression,
+)
 from launch_ros.actions import Node
+from launch_ros.parameter_descriptions import ParameterValue
 
 
 def generate_launch_description():
@@ -16,6 +21,7 @@ def generate_launch_description():
     headless = LaunchConfiguration('headless')
     use_rviz = LaunchConfiguration('use_rviz')
     cycles = LaunchConfiguration('cycles')
+    inspection_view = LaunchConfiguration('inspection_view')
 
     # One arm in the factory world, acting as the sorter.
     simulation = IncludeLaunchDescription(
@@ -42,8 +48,34 @@ def generate_launch_description():
     camera_bridge = Node(
         package='ros_gz_bridge',
         executable='parameter_bridge',
-        arguments=['/camera/image@sensor_msgs/msg/Image[gz.msgs.Image'],
+        arguments=[
+            '/camera/image@sensor_msgs/msg/Image[gz.msgs.Image',
+            # Annotated camera view back into Gazebo for ImageDisplay.
+            '/inspection/image_annotated@sensor_msgs/msg/Image]gz.msgs.Image',
+        ],
         output='screen',
+    )
+    inspection_viewer = Node(
+        package='fanuc_cr7ia_l_pipeline',
+        executable='inspection_viewer.py',
+        output='screen',
+        condition=IfCondition(PythonExpression([
+            "'", inspection_view, "' != 'off' and '", headless,
+            "' != 'true'",
+        ])),
+        parameters=[{
+            'image_topic': '/camera/image',
+            'result_topic': '/pcb/inspection_result',
+            'status_topic': '/cell/board_at_stop',
+            'output_topic': '/inspection/image_annotated',
+            'annotate': ParameterValue(
+                PythonExpression([
+                    "'", inspection_view, "' == 'annotated'",
+                ]), value_type=bool),
+            'decision_min_confidence': ParameterValue(
+                LaunchConfiguration('decision_min_confidence'),
+                value_type=float),
+        }],
     )
     # Board poses (gz -> ROS). cell_manager drives the belt and parks boards
     # directly over gz-transport (set_pose service and vacuum topics).
@@ -61,22 +93,41 @@ def generate_launch_description():
         package='fanuc_cr7ia_l_pipeline',
         executable='inspection_node.py',
         output='screen',
+        prefix=LaunchConfiguration('inspection_python'),
         parameters=[{
             'board_id': 'factory-board',
             'image_topic': '/camera/image',
             'sharpness_scale': 20.0,
+            'backend': ParameterValue(
+                LaunchConfiguration('inspection_backend'), value_type=str),
+            'model_path': ParameterValue(
+                LaunchConfiguration('inspection_model'), value_type=str),
+            'thresholds_path': ParameterValue(
+                LaunchConfiguration('inspection_thresholds'), value_type=str),
+            'imgsz': ParameterValue(
+                LaunchConfiguration('inspection_imgsz'), value_type=int),
+            'device': ParameterValue(
+                LaunchConfiguration('inspection_device'), value_type=str),
         }],
     )
     decision = Node(
         package='fanuc_cr7ia_l_pipeline',
         executable='decision_node.py',
         output='screen',
+        parameters=[{
+            'min_confidence': ParameterValue(
+                LaunchConfiguration('decision_min_confidence'),
+                value_type=float),
+        }],
     )
     cell = Node(
         package='fanuc_cr7ia_l_pipeline',
         executable='cell_manager.py',
         output='screen',
-        parameters=[{'cycles': cycles}],
+        parameters=[{
+            'cycles': cycles,
+            'board_variants': LaunchConfiguration('variants'),
+        }],
     )
 
     return LaunchDescription([
@@ -84,9 +135,39 @@ def generate_launch_description():
         DeclareLaunchArgument('use_rviz', default_value='false'),
         DeclareLaunchArgument('cycles', default_value='0',
                               description='0 = run forever'),
+        DeclareLaunchArgument(
+            'variants', default_value='board_ok,board_missing_pad,board_bridge',
+            description='Comma-separated board variants cycled per run'),
+        DeclareLaunchArgument(
+            'inspection_view', default_value='annotated',
+            description='Gazebo camera panel: annotated, raw or off'),
+        DeclareLaunchArgument(
+            'inspection_backend', default_value='opencv',
+            description='Inspection backend: opencv, resnet or yolo'),
+        DeclareLaunchArgument(
+            'inspection_model', default_value='',
+            description='Model weights for resnet/yolo backends'),
+        DeclareLaunchArgument(
+            'inspection_thresholds', default_value='',
+            description='YOLO per-class thresholds JSON'),
+        DeclareLaunchArgument(
+            'inspection_imgsz', default_value='640',
+            description='YOLO inference image size'),
+        DeclareLaunchArgument(
+            'inspection_device', default_value='',
+            description='Ultralytics device (e.g. 0 for GPU); empty = auto'),
+        DeclareLaunchArgument(
+            'inspection_python', default_value='',
+            description='Interpreter prefix for inspection_node, e.g. '
+                        '$PWD/Local/.venv/bin/python for yolo/resnet'),
+        DeclareLaunchArgument(
+            'decision_min_confidence', default_value='0.6',
+            description='Confidence below this is routed to review; use 0 '
+                        'with YOLO thresholds_path so they are not overridden'),
         simulation,
         move_group,
         camera_bridge,
+        inspection_viewer,
         board_bridge,
         inspection,
         decision,
