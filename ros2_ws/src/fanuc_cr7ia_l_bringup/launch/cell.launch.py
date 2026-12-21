@@ -88,6 +88,8 @@ def generate_launch_description():
             'decision_min_confidence': ParameterValue(
                 LaunchConfiguration('decision_min_confidence'),
                 value_type=float),
+            'result_delay': ParameterValue(
+                LaunchConfiguration('result_delay'), value_type=float),
         }],
     )
     dataset_feeder = Node(
@@ -173,6 +175,10 @@ def generate_launch_description():
             'inspection_hold', default_value='10.0',
             description='Minimum seconds the inspection result stays shown '
                         'while the board waits at the camera stop'),
+        DeclareLaunchArgument(
+            'result_delay', default_value='5.0',
+            description='Seconds the PCB image is shown before the verdict '
+                        'appears in the inspection panel'),
         DeclareLaunchArgument(
             'inspection_view', default_value='annotated',
             description='Gazebo camera panel: annotated, raw or off'),

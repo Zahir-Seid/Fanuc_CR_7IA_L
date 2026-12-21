@@ -10,9 +10,10 @@ annotated RGB image for the Gazebo ImageDisplay panel
 be shown instead with the `raw` launch option.
 
 The verdict is only shown while a board is actually being inspected, and
-the panel is blank whenever no board is at the stop. In dataset mode each
-stop triggers exactly one real dataset photo (`dataset_feeder.py`) and the
-result is matched to that image's board id.
+the panel is blank whenever no board is at the stop. The PCB image is shown
+alone for `result_delay` seconds before the verdict appears, like a real
+inspection. In dataset mode each stop triggers exactly one real dataset photo
+(`dataset_feeder.py`) and the result is matched to that image's board id.
 """
 
 import time
@@ -75,6 +76,10 @@ class InspectionViewer(Node):
             'annotate', True).value)
         self.result_max_age = float(self.declare_parameter(
             'result_max_age', 1.0).value)
+        # Like a real inspection, let the PCB image sit for a moment before
+        # the verdict appears. Only used while the board is at the stop.
+        self.result_delay = float(self.declare_parameter(
+            'result_delay', 5.0).value)
         self.max_width = int(self.declare_parameter(
             'max_width', 1024).value)
         self.max_height = int(self.declare_parameter(
@@ -149,6 +154,11 @@ class InspectionViewer(Node):
         if self.require_status:
             # One result per stop; keep it visible until the board leaves.
             if not self.result_for_stop:
+                return False
+            # Show the PCB image alone for result_delay seconds first, as a
+            # real inspection takes time before the verdict is known.
+            if (self.stop_since is not None and
+                    time.monotonic() - self.stop_since < self.result_delay):
                 return False
             if self.match_board_id:
                 return self.result.board_id == self.frame_board_id

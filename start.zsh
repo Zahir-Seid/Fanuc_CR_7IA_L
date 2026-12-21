@@ -4,7 +4,7 @@
 # Usage: ./start.zsh [bare|solder]
 # Optional environment overrides:
 #   DATASET_DIR, SHUFFLE, INSPECTION_DEVICE,
-#   INSPECTION_PYTHON, DECISION_MIN_CONFIDENCE, INSPECTION_HOLD
+#   INSPECTION_PYTHON, DECISION_MIN_CONFIDENCE, INSPECTION_HOLD, RESULT_DELAY
 emulate -L zsh
 set -e
 set -o pipefail
@@ -26,6 +26,7 @@ Environment overrides:
   INSPECTION_PYTHON       interpreter with ultralytics (default: Local/.venv/bin/python)
   DECISION_MIN_CONFIDENCE default: 0.0
   INSPECTION_HOLD         minimum seconds the result stays shown (default: 10.0)
+  RESULT_DELAY            seconds before the verdict appears (default: 5.0)
 EOF
   exit 0
 fi
@@ -54,6 +55,7 @@ SHUFFLE="${SHUFFLE:-false}"
 DEVICE="${INSPECTION_DEVICE:-0}"
 DECISION_MIN_CONFIDENCE="${DECISION_MIN_CONFIDENCE:-0.0}"
 INSPECTION_HOLD="${INSPECTION_HOLD:-10.0}"
+RESULT_DELAY="${RESULT_DELAY:-5.0}"
 PYTHON="${INSPECTION_PYTHON:-${ROOT}/Local/.venv/bin/python}"
 
 check_file() {
@@ -104,4 +106,5 @@ exec ros2 launch fanuc_cr7ia_l_bringup cell.launch.py \
   inspection_device:="${DEVICE}" \
   inspection_python:="${PYTHON}" \
   decision_min_confidence:="${DECISION_MIN_CONFIDENCE}" \
-  inspection_hold:="${INSPECTION_HOLD}"
+  inspection_hold:="${INSPECTION_HOLD}" \
+  result_delay:="${RESULT_DELAY}"
