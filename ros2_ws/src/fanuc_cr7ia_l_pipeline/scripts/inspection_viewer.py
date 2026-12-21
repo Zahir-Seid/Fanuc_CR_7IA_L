@@ -9,9 +9,10 @@ annotated RGB image for the Gazebo ImageDisplay panel
 (`/inspection/image_annotated`). The raw camera topic stays available and can
 be shown instead with the `raw` launch option.
 
-The verdict is only shown while a board is actually being inspected; in
-dataset presentation mode `require_status` is false and each result is matched
-to the current image board id.
+The verdict is only shown while a board is actually being inspected, and
+the panel is blank whenever no board is at the stop. In dataset mode each
+stop triggers exactly one real dataset photo (`dataset_feeder.py`) and the
+result is matched to that image's board id.
 """
 
 import time
@@ -21,7 +22,7 @@ import numpy as np
 import rclpy
 from rclpy.node import Node
 from sensor_msgs.msg import Image
-from std_msgs.msg import Bool
+from std_msgs.msg import Bool, Header
 
 from fanuc_cr7ia_l_interfaces.msg import InspectionResult
 
@@ -90,7 +91,9 @@ class InspectionViewer(Node):
         self.result_time = None
         self.latest_frame = None
         self.latest_header = None
+        self.latest_image_time = None
         self.frame_board_id = ''
+        self.image_for_stop = False
 
         self.create_subscription(Image, image_topic, self.on_image, 1)
         self.create_subscription(
@@ -111,6 +114,19 @@ class InspectionViewer(Node):
             self.stop_since = time.monotonic()
             self.result = None
             self.result_time = None
+            # Dataset/image topics and the status topic are separate DDS
+            # subscriptions, so accept an image that arrived just before the
+            # stop status as belonging to this inspection.
+            self.image_for_stop = (
+                self.latest_frame is not None and
+                self.latest_image_time is not None and
+                self.latest_image_time >= self.stop_since - 0.25)
+            self._publish_latest()
+        elif not self.board_at_stop and was_at_stop:
+            self.result = None
+            self.result_time = None
+            self.image_for_stop = False
+            self._publish_latest()
 
     def on_result(self, msg):
         if self.require_status and not self.board_at_stop:
@@ -120,9 +136,7 @@ class InspectionViewer(Node):
             return
         self.result = msg
         self.result_time = time.monotonic()
-
-    def _inspection_active(self):
-        return self.board_at_stop if self.require_status else True
+        self._publish_latest()
 
     def _result_fresh(self):
         if self.result is None:
@@ -176,15 +190,6 @@ class InspectionViewer(Node):
         h, w = frame.shape[:2]
         scale = max(0.55, min(1.8, w / 640.0))
         text_thick = max(1, int(round(scale)))
-        if not self._inspection_active():
-            banner_h = int(round(42 * scale))
-            _semi_transparent(frame, 0, 0, w, banner_h, (45, 45, 45))
-            cv2.putText(
-                frame, 'INSPECTION CAMERA  -  waiting for board',
-                (int(12 * scale), int(29 * scale)), cv2.FONT_HERSHEY_SIMPLEX,
-                0.62 * scale, (230, 230, 230), text_thick, cv2.LINE_AA)
-            return frame
-
         if not self._result_fresh():
             banner_h = int(round(58 * scale))
             _semi_transparent(frame, 0, 0, w, banner_h, (40, 70, 95))
@@ -299,28 +304,57 @@ class InspectionViewer(Node):
             return
         self.latest_frame = frame
         self.latest_header = msg.header
+        self.latest_image_time = time.monotonic()
         self.frame_board_id = msg.header.frame_id or ''
+        if self.board_at_stop or not self.require_status:
+            self.image_for_stop = True
         if self.match_board_id:
             if (self.result is not None and
                     self.result.board_id != self.frame_board_id):
                 self.result = None
                 self.result_time = None
-        self._publish_latest()
+        if (not self.require_status) or self.board_at_stop:
+            self._publish_latest()
 
-    def _publish_latest(self):
-        if self.latest_frame is None:
-            return
-        annotated = self._draw(self.latest_frame.copy())
+    def _publish_image(self, frame, header):
         out = Image()
-        out.header = self.latest_header
-        out.height, out.width = annotated.shape[:2]
+        out.header = header
+        out.height, out.width = frame.shape[:2]
         out.encoding = 'rgb8'
         out.step = out.width * 3
-        out.data = cv2.cvtColor(annotated, cv2.COLOR_BGR2RGB).tobytes()
+        out.data = cv2.cvtColor(frame, cv2.COLOR_BGR2RGB).tobytes()
         self.pub.publish(out)
         if self.show_window:
-            cv2.imshow('Inspection camera', annotated)
+            cv2.imshow('Inspection camera', frame)
             cv2.waitKey(1)
+
+    def _publish_blank(self):
+        if self.latest_frame is not None:
+            h, w = self.latest_frame.shape[:2]
+        else:
+            h, w = 480, 640
+        blank = np.zeros((h, w, 3), dtype=np.uint8)
+        header = Header()
+        header.stamp = self.get_clock().now().to_msg()
+        self._publish_image(blank, header)
+
+    def _publish_latest(self):
+        if self.require_status and not self.board_at_stop:
+            self._publish_blank()
+            return
+        if self.latest_frame is None:
+            if self.require_status:
+                self._publish_blank()
+            return
+        if self.require_status and not self.image_for_stop:
+            self._publish_blank()
+            return
+        annotated = self._draw(self.latest_frame.copy())
+        header = self.latest_header
+        if header is None:
+            header = Header()
+            header.stamp = self.get_clock().now().to_msg()
+        self._publish_image(annotated, header)
 
     def _republish(self):
         self._publish_latest()

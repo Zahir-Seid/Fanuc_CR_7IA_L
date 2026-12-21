@@ -24,11 +24,8 @@ def generate_launch_description():
     inspection_view = LaunchConfiguration('inspection_view')
     inspection_source = LaunchConfiguration('inspection_source')
     dataset_dir = LaunchConfiguration('dataset_dir')
-    dataset_interval = LaunchConfiguration('dataset_interval')
     dataset_shuffle = LaunchConfiguration('dataset_shuffle')
 
-    sim_source = PythonExpression([
-        "'", inspection_source, "' != 'dataset'"])
     dataset_source = PythonExpression([
         "'", inspection_source, "' == 'dataset'"])
     source_image_topic = ParameterValue(PythonExpression([
@@ -54,7 +51,6 @@ def generate_launch_description():
         PythonLaunchDescriptionSource(
             os.path.join(moveit_share, 'launch', 'move_group.launch.py')
         ),
-        condition=IfCondition(sim_source),
         launch_arguments={'use_sim_time': 'true'}.items(),
     )
 
@@ -85,9 +81,7 @@ def generate_launch_description():
                 PythonExpression([
                     "'", inspection_view, "' == 'annotated'",
                 ]), value_type=bool),
-            'require_status': ParameterValue(
-                PythonExpression(["'", inspection_source, "' != 'dataset'"]),
-                value_type=bool),
+            'require_status': ParameterValue(True, value_type=bool),
             'match_board_id': ParameterValue(
                 PythonExpression(["'", inspection_source, "' == 'dataset'"]),
                 value_type=bool),
@@ -103,9 +97,8 @@ def generate_launch_description():
         condition=IfCondition(dataset_source),
         parameters=[{
             'dataset_dir': ParameterValue(dataset_dir, value_type=str),
-            'interval': ParameterValue(
-                dataset_interval, value_type=float),
             'shuffle': ParameterValue(dataset_shuffle, value_type=bool),
+            'status_topic': '/cell/board_at_stop',
         }],
     )
     # Board poses (gz -> ROS). cell_manager drives the belt and parks boards
@@ -113,7 +106,6 @@ def generate_launch_description():
     board_bridge = Node(
         package='ros_gz_bridge',
         executable='parameter_bridge',
-        condition=IfCondition(sim_source),
         arguments=[
             *[f'/model/{v}/pose@geometry_msgs/msg/PoseStamped[gz.msgs.Pose'
               for v in ('board_ok', 'board_missing_pad', 'board_bridge')],
@@ -130,6 +122,9 @@ def generate_launch_description():
             'board_id': ParameterValue(PythonExpression([
                 "'' if '", inspection_source,
                 "' == 'dataset' else 'factory-board'"]), value_type=str),
+            'board_id_from_header': ParameterValue(
+                PythonExpression(["'", inspection_source, "' == 'dataset'"]),
+                value_type=bool),
             'image_topic': source_image_topic,
             'sharpness_scale': 20.0,
             'backend': ParameterValue(
@@ -158,7 +153,6 @@ def generate_launch_description():
         package='fanuc_cr7ia_l_pipeline',
         executable='cell_manager.py',
         output='screen',
-        condition=IfCondition(sim_source),
         parameters=[{
             'cycles': cycles,
             'board_variants': LaunchConfiguration('variants'),
@@ -182,9 +176,6 @@ def generate_launch_description():
         DeclareLaunchArgument(
             'dataset_dir', default_value='',
             description='Real PCB image directory for inspection_source:=dataset'),
-        DeclareLaunchArgument(
-            'dataset_interval', default_value='4.0',
-            description='Seconds each dataset image is shown'),
         DeclareLaunchArgument(
             'dataset_shuffle', default_value='false',
             description='Shuffle dataset image order deterministically'),

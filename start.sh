@@ -3,7 +3,7 @@
 #
 # Usage: ./start.sh [bare|solder]
 # Optional environment overrides:
-#   DATASET_DIR, INTERVAL, SHUFFLE, INSPECTION_DEVICE,
+#   DATASET_DIR, SHUFFLE, INSPECTION_DEVICE,
 #   INSPECTION_PYTHON, DECISION_MIN_CONFIDENCE
 set -eo pipefail
 
@@ -13,12 +13,12 @@ if [[ "${1:-}" == "-h" || "${1:-}" == "--help" ]]; then
   cat <<'EOF'
 Usage: ./start.sh [bare|solder]
 
-Starts Gazebo with the real PCB test images shown in the Inspection Camera
-panel and inspected by the YOLO backend.
+Starts the full Gazebo factory cell: the PCB travels to the inspection stop,
+one real PCB test image is shown in the Inspection Camera panel and inspected
+by the YOLO backend, and the arm sorts the board into the decided bin.
 
 Environment overrides:
   DATASET_DIR             image directory (default: matching test split)
-  INTERVAL                seconds per image (default: 4.0)
   SHUFFLE                 true|false (default: false)
   INSPECTION_DEVICE       Ultralytics device (default: 0)
   INSPECTION_PYTHON       interpreter with ultralytics (default: Local/.venv/bin/python)
@@ -47,7 +47,6 @@ case "${MODEL}" in
     ;;
 esac
 
-INTERVAL="${INTERVAL:-4.0}"
 SHUFFLE="${SHUFFLE:-false}"
 DEVICE="${INSPECTION_DEVICE:-0}"
 DECISION_MIN_CONFIDENCE="${DECISION_MIN_CONFIDENCE:-0.0}"
@@ -93,7 +92,6 @@ exec ros2 launch fanuc_cr7ia_l_bringup cell.launch.py \
   use_rviz:=false \
   inspection_source:=dataset \
   dataset_dir:="${DATASET_DIR}" \
-  dataset_interval:="${INTERVAL}" \
   dataset_shuffle:="${SHUFFLE}" \
   inspection_backend:=yolo \
   inspection_model:="${MODEL_PATH}" \

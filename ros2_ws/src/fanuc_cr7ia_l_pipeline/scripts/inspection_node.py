@@ -291,6 +291,9 @@ class InspectionNode(Node):
         # Optional fixed board id for cells without a board tag.
         self.fixed_board_id = str(self.declare_parameter(
             'board_id', '').value)
+        # Dataset frames carry their board id in header.frame_id.
+        self.board_id_from_header = bool(self.declare_parameter(
+            'board_id_from_header', False).value)
         self.min_confidence = float(self.declare_parameter(
             'min_confidence', 0.5).value)
         backend = str(self.declare_parameter('backend', 'opencv').value)
@@ -325,9 +328,12 @@ class InspectionNode(Node):
         self.board_id = msg.data
 
     def on_image(self, msg):
-        if self.board_id is None and self.fixed_board_id:
-            self.board_id = self.fixed_board_id
-        if self.board_id is None:
+        board_id = self.board_id
+        if self.fixed_board_id:
+            board_id = self.fixed_board_id
+        elif self.board_id_from_header and msg.header.frame_id:
+            board_id = msg.header.frame_id
+        if board_id is None:
             self.get_logger().warning('image without a board id, ignored')
             return
         image = np.frombuffer(bytes(msg.data), np.uint8).reshape(
@@ -341,7 +347,7 @@ class InspectionNode(Node):
         outcome = self.backend.inspect(image)
 
         result = InspectionResult()
-        result.board_id = self.board_id
+        result.board_id = board_id
         result.verdict = outcome['verdict']
         result.confidence = float(outcome['confidence'])
         result.defect_type = outcome['defect_type']
