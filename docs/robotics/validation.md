@@ -146,6 +146,7 @@ Full method, per-class tables, provenance and figures:
 | Bin support table + OpenCV cell regression | three headless cycles after adding the table: `board_ok -> accept`, `board_missing_pad -> reject`, `board_bridge -> reject` |
 | Dataset-mode cell run | two headless cycles with the YOLO backend: `01_clean -> accept`, `02_short -> reject`, both sorted by the arm; one dataset image per inspection stop |
 | Inspection result hold | board stays at the stop until 10 s have elapsed since arrival (YOLO decision at ~3.5 s, so ~6.5 s extra hold); result remains on the panel in the meantime |
+| Verdict display delay | panel shows the PCB photo with `INSPECTING ...` for the first 5 s after arrival, then the verdict until the board leaves (`result_delay`, `RESULT_DELAY` in the start scripts) |
 | YOLO backend ROS smoke test under `Local/.venv` | model loaded on GPU (`device=0`), results published and consumed by `decision_node`; missing dependency/weights fail fast |
 
 OpenCV remains the default Gazebo inspection backend; YOLO is selectable and
