@@ -29,8 +29,7 @@ local weights/datasets under `Local/` (see
 
 ### Demo video
 
-[Six minutes of the full pipeline](docs/assets/vision/video/pipeline_demo.mp4)
-(belt, inspection panel, decision and arm sorting).
+![Six-minute pipeline demo preview](docs/assets/vision/video/pipeline_demo_preview.gif)
 
 ## Robot
 
