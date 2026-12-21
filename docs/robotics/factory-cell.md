@@ -47,7 +47,7 @@ inspection and an arm that sorts boards into accept / reject / review bins.
 | 3. Single-arm sorter cell | done (`cell.launch.py`): kinematic belt drive, decision, physical pick/carry/place |
 | 4. Three-variant validation | done: 3 consecutive cycles below |
 | 5. Live inspection display + real vision model validation | done: Gazebo camera panel, YOLO held-out benchmark, cross-domain check ([`vision-validation.md`](vision-validation.md)) |
-| 6. Real-dataset presentation display + bin stand table | done: YOLO boxes over real test photos in the Gazebo panel; bins rest on a table |
+| 6. Real-dataset presentation display + bin stand table | done: one real test photo per inspection stop drives the normal sorting cycle; bins rest on a table |
 
 Validated headless:
 
@@ -101,9 +101,12 @@ PCB photographs but do not transfer to the flat rendered Gazebo boards (see
 
 ### Real dataset presentation mode
 
-To show real dataset photos in the same Gazebo panel instead of the simulated
-camera, set `inspection_source:=dataset` and point `dataset_dir` at a local
-image folder (kept under gitignored `Local/`):
+The same cell cycle can show real dataset photos in the inspection panel
+instead of the rendered camera frames. `./start.sh [bare|solder]` (bash) or
+`./start.zsh [bare|solder]` (zsh) wraps the launch below with the matching YOLO
+model, thresholds and test split; or run it directly with
+`inspection_source:=dataset` and `dataset_dir` pointing at a local image
+folder (kept under gitignored `Local/`):
 
 ```bash
 source /opt/ros/jazzy/setup.bash
@@ -111,7 +114,6 @@ source ros2_ws/install/setup.bash
 ros2 launch fanuc_cr7ia_l_bringup cell.launch.py \
   inspection_source:=dataset \
   dataset_dir:=$PWD/Local/vision-data/bare/dataset/final_bare/images/test \
-  dataset_interval:=4.0 \
   inspection_backend:=yolo \
   inspection_model:=$PWD/Local/vision-data/weights/pcb-bare-board-defect-detection-yolo26s.pt \
   inspection_thresholds:=$PWD/Local/vision-data/bare/thresholds.json \
@@ -120,14 +122,16 @@ ros2 launch fanuc_cr7ia_l_bringup cell.launch.py \
   decision_min_confidence:=0.0
 ```
 
-`dataset_feeder.py` publishes `pcb/board_id` and the image on
-`/inspection/source/image` (a deterministic order, or shuffled with
-`dataset_shuffle:=true`). The viewer matches each result to the current board
-id and draws every surviving YOLO box, the verdict, confidence, target bin and
-board id; `InspectionResult` carries the detection boxes for this. In dataset
-mode the cell manager and MoveIt are skipped, so the arm stays still and the
-validated OpenCV factory cycle is untouched. The raw `/camera/image` chain is
-unchanged for `inspection_source:=sim` (the default).
+The arm, belt and MoveIt run exactly as in the default cell. When a board
+reaches the inspection stop, `dataset_feeder.py` publishes `pcb/board_id` and
+exactly one image from the dataset directory on `/inspection/source/image`
+(sorted order, or deterministic with `dataset_shuffle:=true`). The YOLO result
+routes that board through `decision_node` as usual, and `cell_manager` carries
+the simulated board to the staging table and places it in the decided bin.
+The panel shows nothing while no board is at the stop, the real photo with all
+surviving YOLO boxes (verdict, confidence, target bin, board id) while the
+board waits, and clears when the board leaves. The raw `/camera/image` chain
+is unchanged for `inspection_source:=sim` (the default).
 
 ![Real dataset photo with YOLO boxes in the Gazebo inspection panel](../assets/vision/figures/gazebo_dataset_view.png)
 

@@ -101,7 +101,8 @@ can draw every detection, not only the top one.
 Verdicts: `PASS` (0), `DEFECTIVE` (1), `REVIEW` (2). The Gazebo GUI shows the
 live annotated camera view and verdict in a floating `ImageDisplay` panel.
 For presentation, `cell.launch.py inspection_source:=dataset
-dataset_dir:=...` feeds real dataset photos through the same panel with YOLO
+dataset_dir:=...` shows one real dataset photo per inspection stop in the same
+panel with YOLO; the board is still sorted by the arm
 (see [`factory-cell.md`](factory-cell.md) and
 [`vision-validation.md`](vision-validation.md)).
 

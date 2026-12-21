@@ -246,9 +246,10 @@ anchored top-right of the 3D View), not a texture on the PCB model.
 
 ### Real dataset image in the panel
 
-For the presentation view, `cell.launch.py` can replace the rendered camera
-source with real held-out dataset images while keeping the same Gazebo panel
-and YOLO backend:
+For the presentation view, `cell.launch.py` can show real held-out dataset
+images in the panel instead of the rendered camera frames while keeping the
+same Gazebo panel, YOLO backend and full sorting cycle. `./start.sh [bare|solder]`
+and `./start.zsh [bare|solder]` wrap this with the model and thresholds:
 
 ```bash
 source /opt/ros/jazzy/setup.bash
@@ -256,7 +257,6 @@ source ros2_ws/install/setup.bash
 ros2 launch fanuc_cr7ia_l_bringup cell.launch.py \
   inspection_source:=dataset \
   dataset_dir:=$PWD/Local/vision-data/bare/dataset/final_bare/images/test \
-  dataset_interval:=4.0 \
   inspection_backend:=yolo \
   inspection_model:=$PWD/Local/vision-data/weights/pcb-bare-board-defect-detection-yolo26s.pt \
   inspection_thresholds:=$PWD/Local/vision-data/bare/thresholds.json \
@@ -266,13 +266,15 @@ ros2 launch fanuc_cr7ia_l_bringup cell.launch.py \
 ```
 
 `dataset_feeder.py` reads images only from the given local directory (under
-gitignored `Local/`), publishes `pcb/board_id` and the frame on
-`/inspection/source/image`, and cycles at `dataset_interval` seconds
-(`dataset_shuffle:=true` gives a deterministic shuffled order). The viewer
-matches each `InspectionResult` to the current board id, resizes large photos
-to fit the panel and draws all surviving YOLO boxes. In dataset mode the cell
-manager and MoveIt stay off, so the arm is static and the validated OpenCV
-cell is untouched; the default remains `inspection_source:=sim`.
+gitignored `Local/`) and publishes `pcb/board_id` plus exactly one frame on
+`/inspection/source/image` each time `/cell/board_at_stop` goes true
+(`dataset_shuffle:=true` gives a deterministic shuffled order). One dataset
+photo is therefore inspected per board cycle. The viewer matches each
+`InspectionResult` to that image's board id, resizes large photos to fit the
+panel, draws all surviving YOLO boxes, and shows nothing while no board is at
+the stop. The cell manager, MoveIt and the arm run as in the default cell, so
+the board is sorted into the bin decided from the real photo. The default
+remains `inspection_source:=sim`.
 
 ![Real dataset PCB photo with YOLO detection box in the Gazebo panel](../assets/vision/figures/gazebo_dataset_view.png)
 
@@ -293,11 +295,18 @@ Validated on `experiment/vision-validation`:
   process set rendered the real rendered camera image in the Gazebo panel
   with the `PASS | conf 1.00 | bin: accept | no defect | 12/12 pads, no
   bridges` overlay (screenshot above).
-- GUI dataset presentation run with the bare-board YOLO26s backend showed a
-  clean real test photo as `PASS` and a real short-circuit test photo as
-  `DEFECTIVE`, confidence 0.55, `short` box drawn, bin `reject` (screenshot
-  above; `decision_min_confidence:=0.0`). The long photo filename and
-  detection class/confidence appear in the footer.
+- Dataset-mode cell run (headless, two cycles, bare-board YOLO26s,
+  `inspection_source:=dataset dataset_dir:=<two test images>`): the first
+  board arrived at the stop, `01_clean` was shown and inspected as `PASS`,
+  and the board was sorted into `accept`; the second arrival showed
+  `02_short` (`DEFECTIVE`, confidence 0.55, `short`), routed to `reject`,
+  and the board was sorted into `reject`. Exactly one dataset image was
+  consumed per cycle.
+- GUI dataset run with the same setup: the Inspection Camera panel is blank
+  while no board is at the stop, shows the real short-circuit photo with the
+  `short 0.55` box, `DEFECTIVE`, `conf 0.55`, `bin: reject` and board id
+  while the board waits (screenshot above; `decision_min_confidence:=0.0`),
+  then clears when the board leaves.
 - ROS smoke test under `Local/.venv/bin/python` with the YOLO backend
   (`pipeline.launch.py sim:=false dry_run:=true inspection_backend:=yolo ...`)
   loaded the model on GPU, logged
@@ -356,10 +365,10 @@ cross-domain tables above use `0.6` for the decision routing counts).
   images and 179.9 s for 686 solder images; single-frame ROS inference was
   ~0.27 s at `imgsz=800`. A live 10 Hz camera would need decimated frames or
   inspection only at the stop.
-- **Presentation source**: the dataset presentation mode loops through
-  supplied images only; it does not exercise the arm/cell cycle. Dataset
-  photos are shown whole-frame (no tiling), so small defects in high-resolution
-  photos are not pre-cropped.
+- **Presentation source**: the dataset presentation mode feeds one supplied
+  image per inspection stop; the simulated board (not the pictured one) is
+  what the arm sorts. Dataset photos are shown whole-frame (no tiling), so
+  small defects in high-resolution photos are not pre-cropped.
 - **Vision-guided picking** is not implemented; it remains the documented
   future work in [`factory-cell.md`](factory-cell.md).
 

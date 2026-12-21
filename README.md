@@ -12,6 +12,21 @@ reused independently.
 > **Start here:** [`docs/GUIDE.md`](docs/GUIDE.md) holds the authoritative model
 > data, conventions, decisions and current status.
 
+## Quick start
+
+Run the Gazebo factory cell with the real-dataset inspection presentation:
+
+```bash
+./start.sh [bare|solder]   # bash
+./start.zsh [bare|solder]  # zsh
+```
+
+The PCB travels to the inspection stop, one real dataset photo is shown and
+inspected in the Inspection Camera panel, and the arm sorts the board into the
+decided bin. Requires the ROS 2 Jazzy environment, a built `ros2_ws` and the
+local weights/datasets under `Local/` (see
+[`docs/robotics/factory-cell.md`](docs/robotics/factory-cell.md)).
+
 ## Robot
 
 | Property | Value |
