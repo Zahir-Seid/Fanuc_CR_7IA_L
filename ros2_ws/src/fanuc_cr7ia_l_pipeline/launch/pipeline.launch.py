@@ -9,7 +9,7 @@ from launch.actions import (
 )
 from launch.conditions import IfCondition
 from launch.launch_description_sources import PythonLaunchDescriptionSource
-from launch.substitutions import LaunchConfiguration
+from launch.substitutions import LaunchConfiguration, PythonExpression
 from launch_ros.actions import Node
 from launch_ros.parameter_descriptions import ParameterValue
 
@@ -45,7 +45,12 @@ def generate_launch_description():
         package='fanuc_cr7ia_l_pipeline',
         executable='inspection_node.py',
         output='screen',
-        prefix=LaunchConfiguration('inspection_python'),
+        # launch runs shlex.split on the prefix, so quote a path that may
+        # contain spaces (external drives, WSL mounts).
+        prefix=PythonExpression([
+            "('\"' + '", LaunchConfiguration('inspection_python'),
+            "' + '\"') if '", LaunchConfiguration('inspection_python'),
+            "' else ''"]),
         parameters=[{
             'backend': ParameterValue(
                 LaunchConfiguration('inspection_backend'), value_type=str),

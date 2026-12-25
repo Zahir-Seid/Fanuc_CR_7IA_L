@@ -163,6 +163,10 @@ ffmpeg -f x11grab -framerate 15 -video_size 1920x1080 -i :1 -t 360 \
 A shorter clip is fine too; `-t` controls the duration. The recorded demo is
 [`docs/assets/vision/video/pipeline_demo.mp4`](../assets/vision/video/pipeline_demo.mp4).
 
+The workspace can live under a path with spaces (external drives, WSL
+mounts): the xacro commands and the `inspection_python` launch prefix are
+quoted, since launch splits both with `shlex`.
+
 ## Findings
 
 - Gazebo Harmonic has no metered conveyor belt system. Kinematic `set_pose`

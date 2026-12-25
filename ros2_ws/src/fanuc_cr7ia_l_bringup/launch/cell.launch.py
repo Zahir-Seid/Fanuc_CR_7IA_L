@@ -119,7 +119,12 @@ def generate_launch_description():
         package='fanuc_cr7ia_l_pipeline',
         executable='inspection_node.py',
         output='screen',
-        prefix=LaunchConfiguration('inspection_python'),
+        # launch runs shlex.split on the prefix, so quote a path that may
+        # contain spaces (external drives, WSL mounts).
+        prefix=PythonExpression([
+            "('\"' + '", LaunchConfiguration('inspection_python'),
+            "' + '\"') if '", LaunchConfiguration('inspection_python'),
+            "' else ''"]),
         parameters=[{
             'board_id': ParameterValue(PythonExpression([
                 "'' if '", inspection_source,
