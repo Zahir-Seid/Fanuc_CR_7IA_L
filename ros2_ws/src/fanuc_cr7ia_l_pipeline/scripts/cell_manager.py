@@ -121,6 +121,13 @@ class CellManager(Node):
         # inspection result stays on the camera panel.
         self.inspection_hold = float(self.declare_parameter(
             'inspection_hold', 10.0).value)
+        # Keep the verdict on the panel at least this long after the decision,
+        # even when slow (CPU) inference already used up inspection_hold.
+        self.result_visible = float(self.declare_parameter(
+            'result_visible', 4.0).value)
+        # YOLO on CPU can take tens of seconds per image.
+        self.decision_timeout = float(self.declare_parameter(
+            'decision_timeout', 120.0).value)
         self.cycles = int(self.declare_parameter('cycles', 0).value)
         raw = self.declare_parameter(
             'board_variants', ','.join(BOARD_VARIANTS)).value
@@ -342,7 +349,9 @@ class CellManager(Node):
         self.nominal = waypoints[-1]
 
     # --------------------------------------------------------------- decision
-    def wait_for_decision(self, timeout=30.0):
+    def wait_for_decision(self, timeout=None):
+        if timeout is None:
+            timeout = self.decision_timeout
         self.spin(1.5)  # let the inspector produce fresh results
         deadline = time.monotonic() + timeout
         while time.monotonic() < deadline:
@@ -472,8 +481,12 @@ class CellManager(Node):
             self.set_board_at_stop(True)
             stop_time = time.monotonic()
             bin_name = self.wait_for_decision()
-            # Hold the result on the inspection panel for a minimum time.
-            remaining = self.inspection_hold - (time.monotonic() - stop_time)
+            # Hold the result on the inspection panel for a minimum time:
+            # inspection_hold from arrival, or result_visible after the
+            # decision when inference was slower than the hold (CPU).
+            remaining = max(
+                self.inspection_hold - (time.monotonic() - stop_time),
+                self.result_visible)
             if remaining > 0.0:
                 self.get_logger().info(
                     f'holding inspection result for {remaining:.1f}s')

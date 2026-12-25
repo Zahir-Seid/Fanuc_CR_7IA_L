@@ -38,7 +38,7 @@ def generate_launch_description():
     spawn_yaw = LaunchConfiguration('spawn_yaw')
 
     robot_description = ParameterValue(
-        Command(['xacro ', xacro_file, ' use_sim:=true']),
+        Command(['xacro "', xacro_file, '" use_sim:=true']),
         value_type=str,
     )
 

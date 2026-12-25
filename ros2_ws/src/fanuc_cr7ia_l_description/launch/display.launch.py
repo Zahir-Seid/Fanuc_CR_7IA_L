@@ -19,7 +19,7 @@ def generate_launch_description():
     use_gui = LaunchConfiguration('use_gui')
 
     robot_description = ParameterValue(
-        Command(['xacro ', xacro_file, ' use_sim:=', use_sim]),
+        Command(['xacro "', xacro_file, '" use_sim:=', use_sim]),
         value_type=str,
     )
 

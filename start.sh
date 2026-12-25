@@ -3,8 +3,9 @@
 #
 # Usage: ./start.sh [bare|solder]
 # Optional environment overrides:
-#   DATASET_DIR, SHUFFLE, INSPECTION_DEVICE,
-#   INSPECTION_PYTHON, DECISION_MIN_CONFIDENCE, INSPECTION_HOLD, RESULT_DELAY
+#   DATASET_DIR, SHUFFLE, INSPECTION_DEVICE, INSPECTION_IMGSZ,
+#   INSPECTION_PYTHON, DECISION_MIN_CONFIDENCE, INSPECTION_HOLD, RESULT_DELAY,
+#   RESULT_VISIBLE, DECISION_TIMEOUT
 set -eo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -20,11 +21,14 @@ by the YOLO backend, and the arm sorts the board into the decided bin.
 Environment overrides:
   DATASET_DIR             image directory (default: matching test split)
   SHUFFLE                 true|false (default: false)
-  INSPECTION_DEVICE       Ultralytics device (default: 0)
+  INSPECTION_DEVICE       Ultralytics device, e.g. 0 or cpu (default: 0)
+  INSPECTION_IMGSZ        YOLO inference size (default: per model, 1024/800)
   INSPECTION_PYTHON       interpreter with ultralytics (default: Local/.venv/bin/python)
   DECISION_MIN_CONFIDENCE default: 0.0
   INSPECTION_HOLD         minimum seconds the result stays shown (default: 10.0)
   RESULT_DELAY            seconds before the verdict appears (default: 5.0)
+  RESULT_VISIBLE          minimum seconds the verdict stays after the decision (default: 4.0)
+  DECISION_TIMEOUT        seconds to wait for the decision (default: 120.0)
 EOF
   exit 0
 fi
@@ -51,9 +55,12 @@ esac
 
 SHUFFLE="${SHUFFLE:-false}"
 DEVICE="${INSPECTION_DEVICE:-0}"
+IMGSZ="${INSPECTION_IMGSZ:-${IMGSZ}}"
 DECISION_MIN_CONFIDENCE="${DECISION_MIN_CONFIDENCE:-0.0}"
 INSPECTION_HOLD="${INSPECTION_HOLD:-10.0}"
 RESULT_DELAY="${RESULT_DELAY:-5.0}"
+RESULT_VISIBLE="${RESULT_VISIBLE:-4.0}"
+DECISION_TIMEOUT="${DECISION_TIMEOUT:-120.0}"
 PYTHON="${INSPECTION_PYTHON:-${ROOT}/Local/.venv/bin/python}"
 
 check_file() {
@@ -105,4 +112,6 @@ exec ros2 launch fanuc_cr7ia_l_bringup cell.launch.py \
   inspection_python:="${PYTHON}" \
   decision_min_confidence:="${DECISION_MIN_CONFIDENCE}" \
   inspection_hold:="${INSPECTION_HOLD}" \
-  result_delay:="${RESULT_DELAY}"
+  result_delay:="${RESULT_DELAY}" \
+  result_visible:="${RESULT_VISIBLE}" \
+  decision_timeout:="${DECISION_TIMEOUT}"

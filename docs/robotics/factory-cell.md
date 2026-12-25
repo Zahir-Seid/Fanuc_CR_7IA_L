@@ -137,9 +137,13 @@ The panel is belt grey while no board is at the stop, shows the real photo for
 `result_delay` seconds (5 s default) before the verdict appears, then the photo
 with all surviving YOLO boxes (verdict, confidence, target bin, board id) while
 the board waits, and clears when the board leaves. The board stays at the stop
-for `inspection_hold` seconds (10 s default, from arrival) so the verdict is
-readable before sorting. The raw `/camera/image` chain is unchanged for
-`inspection_source:=sim` (the default).
+for `inspection_hold` seconds (10 s default, from arrival), or at least
+`result_visible` seconds (4 s) after the decision when inference was slower
+than the hold, so the verdict is readable before sorting. `decision_timeout`
+(120 s) bounds the wait for the inspector. On a CPU-only machine run with
+`inspection_device:=cpu` (and optionally a smaller `inspection_imgsz`); the
+raw `/camera/image` chain is unchanged for `inspection_source:=sim` (the
+default).
 
 ![Real dataset photo with YOLO boxes in the Gazebo inspection panel](../assets/vision/figures/gazebo_dataset_view.png)
 

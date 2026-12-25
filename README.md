@@ -33,6 +33,27 @@ local weights/datasets under `Local/` (see
 
 [Full 6-minute video](docs/assets/vision/video/pipeline_demo.mp4)
 
+### CPU-only machines
+
+YOLO inference also runs without a GPU (slower, so use a smaller image size):
+
+```bash
+INSPECTION_DEVICE=cpu INSPECTION_IMGSZ=640 ./start.sh
+```
+
+The YOLO runtime needs `ultralytics` and PyTorch in `Local/.venv`; for a
+CPU-only install use the CPU PyTorch wheel to avoid several GB of CUDA
+libraries:
+
+```bash
+python3 -m venv Local/.venv
+Local/.venv/bin/pip install torch --index-url https://download.pytorch.org/whl/cpu
+Local/.venv/bin/pip install ultralytics
+```
+
+The default OpenCV inspection (`inspection_source:=sim`) needs no PyTorch at
+all.
+
 ## Robot
 
 | Property | Value |

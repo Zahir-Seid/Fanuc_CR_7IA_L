@@ -14,7 +14,7 @@ def generate_launch_description():
 
     use_sim = LaunchConfiguration('use_sim')
     robot_description = ParameterValue(
-        Command(['xacro ', xacro_file, ' use_sim:=', use_sim]),
+        Command(['xacro "', xacro_file, '" use_sim:=', use_sim]),
         value_type=str,
     )
 

@@ -160,6 +160,10 @@ def generate_launch_description():
             'board_variants': LaunchConfiguration('variants'),
             'inspection_hold': ParameterValue(
                 LaunchConfiguration('inspection_hold'), value_type=float),
+            'result_visible': ParameterValue(
+                LaunchConfiguration('result_visible'), value_type=float),
+            'decision_timeout': ParameterValue(
+                LaunchConfiguration('decision_timeout'), value_type=float),
         }],
     )
 
@@ -179,6 +183,13 @@ def generate_launch_description():
             'result_delay', default_value='5.0',
             description='Seconds the PCB image is shown before the verdict '
                         'appears in the inspection panel'),
+        DeclareLaunchArgument(
+            'result_visible', default_value='4.0',
+            description='Minimum seconds the verdict stays on the panel after '
+                        'the decision (covers slow CPU inference)'),
+        DeclareLaunchArgument(
+            'decision_timeout', default_value='120.0',
+            description='Seconds to wait for the inspection decision'),
         DeclareLaunchArgument(
             'inspection_view', default_value='annotated',
             description='Gazebo camera panel: annotated, raw or off'),

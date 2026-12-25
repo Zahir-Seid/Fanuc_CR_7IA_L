@@ -29,7 +29,7 @@ def _robot_actions(namespace, model_name, x, y, yaw, delay):
     controllers_yaml = os.path.join(
         description_share, 'config', 'ros2_controllers_dual.yaml')
     robot_description = ParameterValue(
-        Command(['xacro ', xacro_file, ' use_sim:=true ros_namespace:=',
+        Command(['xacro "', xacro_file, '" use_sim:=true ros_namespace:=',
                  namespace, ' controllers_yaml:=', controllers_yaml]),
         value_type=str,
     )

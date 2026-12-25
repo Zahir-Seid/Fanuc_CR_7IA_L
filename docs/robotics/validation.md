@@ -147,6 +147,7 @@ Full method, per-class tables, provenance and figures:
 | Dataset-mode cell run | two headless cycles with the YOLO backend: `01_clean -> accept`, `02_short -> reject`, both sorted by the arm; one dataset image per inspection stop |
 | Inspection result hold | board stays at the stop until 10 s have elapsed since arrival (YOLO decision at ~3.5 s, so ~6.5 s extra hold); result remains on the panel in the meantime |
 | Verdict display delay | GUI-confirmed: panel shows the PCB photo with `INSPECTING ...` for the first 5 s after arrival, then the verdict until the board leaves (`result_delay`, `RESULT_DELAY` in the start scripts) |
+| CPU inference | YOLO26s on CPU after warm-up: 0.17 s at `imgsz=640`, 0.42 s at `imgsz=1024`; one headless cycle with `inspection_device:=cpu inspection_imgsz:=640` routed `01_clean -> accept` and was sorted by the arm |
 | Pipeline demo video | 6-minute screen recording of the dataset-mode cell (`docs/assets/vision/video/pipeline_demo.mp4`) |
 | YOLO backend ROS smoke test under `Local/.venv` | model loaded on GPU (`device=0`), results published and consumed by `decision_node`; missing dependency/weights fail fast |
 
